@@ -403,7 +403,8 @@ body.am-album-clean .am-native-main :is([data-testid="album-page"],[data-am-rele
    one card each, as Music's suggestions: two columns of artwork, the title with its badge, the artist and a round +
    (Spotify's Add), and Refresh as an icon at the card's top right, where the search's close button is. The rows stay
    Spotify's. Both lists render all their rows (ten at most), so the grid only resets the list's height (and its size
-   containment, which held it at 0); the list's sentinels keep the old height and are clipped. Settings → Albums & Playlists → Song suggestions keeps Spotify's. */
+   containment, which held it at 0); the list's sentinels keep the old height and are clipped.
+   Settings → Albums & Playlists → Song suggestions keeps Spotify's. */
 :root {--am-refresh:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18.5 9.25A7.5 7.5 0 1 1 12 5.5'/%3E%3Cpath d='m9.6 2.6 2.9 2.9-2.9 2.9'/%3E%3C/svg%3E");--am-add-circle:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.4'/%3E%3Cpath d='M12 7.8v8.4M7.8 12h8.4'/%3E%3C/svg%3E")}
 body.am-suggest-apple .am-native-main :is(.playlistRecommenderContainer,.playlist-playlist-playlistInlineCurationSection,[data-testid="playlist-inline-curation-results"]) {background:rgb(var(--am-ink)/.047)!important;border-radius:12px}
 body.am-suggest-apple .am-native-main .playlistRecommenderContainer {display:grid!important;grid-template:"head refresh" auto "list list" auto / minmax(0,1fr) auto!important;gap:10px 12px!important;margin-block:32px 8px!important;padding:18px 16px 10px!important}
