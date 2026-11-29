@@ -62,10 +62,13 @@ try {
 
   await check('scrolling titles share one beat; Reduce motion stops them (#217)', async () => {
     // Each step re-runs the player's glass: the title and the subtitle step together, one device pixel at a time.
+    // The marquee refits on its ResizeObserver, which only sees the hidden line if a frame is drawn meanwhile: wait two
+    // frames each way, not a fixed time (headless Chromium on Windows can go 80ms without a frame).
     const force = on => page.evaluate(on => Promise.all(['.am-track-title', '.am-track-subtitle'].map((s, i) => new Promise(r => {
       const m = document.querySelector('#am-player ' + s), f = m.querySelector('.am-marquee-inner > span');
+      const frames = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
       f.style.display = on ? 'inline-block' : ''; f.style.minWidth = on ? (900 + i * 130) + 'px' : '';
-      m.style.display = 'none'; setTimeout(() => { m.style.display = ''; setTimeout(r, 150); }, 80);
+      m.style.display = 'none'; frames().then(() => { m.style.display = ''; return frames(); }).then(() => setTimeout(r, 150));
     }))), on);
     await force(true);
     const beat = await page.evaluate(() => [...document.querySelectorAll('#am-player .am-marquee-on .am-marquee-inner')].map(n => {
