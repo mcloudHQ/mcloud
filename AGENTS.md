@@ -68,9 +68,11 @@ node --check theme.js
 shellcheck install.sh
 pwsh -NoProfile -Command '$e=$null; [void][System.Management.Automation.Language.Parser]::ParseFile("install.ps1",[ref]$null,[ref]$e); $e'
 
-npm i --no-save playwright && npx playwright install chromium
+npm i --no-save playwright@1.49.1 && npx playwright install chromium
 node dev/smoke.mjs ./shots   # optional dir for screenshots
 ```
+
+Use the Playwright version CI pins (`.github/workflows/ci.yml`): checks compare computed styles, and a newer Chromium can report them differently (Chromium 159 gives `justify-content` as `flow-start`).
 
 When you add a feature, extend `dev/spicetify-mock.js` with any Spicetify API it uses and add a check to `dev/smoke.mjs`. CI (`.github/workflows/ci.yml`) runs all of the above.
 

@@ -1,7 +1,7 @@
 // Smoke test: runs theme.js + user.css against dev/preview.html in Chromium.
 // It catches runtime errors and broken wiring, not Spotify DOM drift.
 //
-//   npm i --no-save playwright && npx playwright install chromium
+//   npm i --no-save playwright@1.49.1 && npx playwright install chromium
 //   node dev/smoke.mjs [screenshot-dir]
 import { chromium } from 'playwright';
 import { fileURLToPath, pathToFileURL } from 'node:url';

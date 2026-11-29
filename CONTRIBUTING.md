@@ -38,7 +38,7 @@ node --check theme.js
 shellcheck install.sh
 
 # Run smoke tests:
-npm i --no-save playwright && npx playwright install chromium
+npm i --no-save playwright@1.49.1 && npx playwright install chromium
 node dev/smoke.mjs
 ```
 
