@@ -1,7 +1,7 @@
 // Smoke test: runs theme.js + user.css against dev/preview.html in Chromium.
 // It catches runtime errors and broken wiring, not Spotify DOM drift.
 //
-//   npm i --no-save playwright && npx playwright install chromium
+//   npm i --no-save playwright@1.49.1 && npx playwright install chromium
 //   node dev/smoke.mjs [screenshot-dir]
 import { chromium } from 'playwright';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -62,10 +62,13 @@ try {
 
   await check('scrolling titles share one beat; Reduce motion stops them (#217)', async () => {
     // Each step re-runs the player's glass: the title and the subtitle step together, one device pixel at a time.
+    // The marquee refits on its ResizeObserver, which only sees the hidden line if a frame is drawn meanwhile: wait two
+    // frames each way, not a fixed time (headless Chromium on Windows can go 80ms without a frame).
     const force = on => page.evaluate(on => Promise.all(['.am-track-title', '.am-track-subtitle'].map((s, i) => new Promise(r => {
       const m = document.querySelector('#am-player ' + s), f = m.querySelector('.am-marquee-inner > span');
+      const frames = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
       f.style.display = on ? 'inline-block' : ''; f.style.minWidth = on ? (900 + i * 130) + 'px' : '';
-      m.style.display = 'none'; setTimeout(() => { m.style.display = ''; setTimeout(r, 150); }, 80);
+      m.style.display = 'none'; frames().then(() => { m.style.display = ''; return frames(); }).then(() => setTimeout(r, 150));
     }))), on);
     await force(true);
     const beat = await page.evaluate(() => [...document.querySelectorAll('#am-player .am-marquee-on .am-marquee-inner')].map(n => {
@@ -2704,8 +2707,10 @@ try {
     await shot('song-preview');
     // #151: the first song has only Next, absolute in a 0×0 box, the others previous and next in the flow; the song's
     // name and the actions stay where they are. The artist stays on one line, however long the name.
+    // Tops are compared within a pixel: with Windows' text metrics a row is 39.125px and the actions sit at 273.46px,
+    // where rounding alone turned a sub-pixel difference into 273 vs 274.
     const placed = () => page.evaluate(() => {
-      const grid = document.querySelector('[data-testid="watch-feed-view"] > div'), top = e => Math.round(e.getBoundingClientRect().top);
+      const grid = document.querySelector('[data-testid="watch-feed-view"] > div'), top = e => e.getBoundingClientRect().top;
       const meta = grid.querySelector(':scope > div:first-child > div:nth-child(3)'), follow = meta.querySelector('button'), name = meta.querySelector('a');
       return { rows: getComputedStyle(grid).gridTemplateRows, info: top(grid.querySelector(':scope > div:first-child > div:nth-child(2)')), acts: top(grid.querySelector(':scope > div:last-child > div:nth-child(2)')), meta: top(meta),
         row: Math.abs(follow.getBoundingClientRect().top - name.getBoundingClientRect().top) < 24 };
@@ -2713,7 +2718,9 @@ try {
     const later = await placed();
     assert.ok(later.row, 'Follow stays beside a long artist name');
     await page.evaluate(() => { document.querySelector('[data-testid="watch-feed-view"] > div > div:last-child > div:last-child').innerHTML = '<div style="position:absolute;right:0;bottom:0"><button data-testid="watch-feed-next-button" aria-label="Next"><span>Next</span></button></div><div></div>'; });
-    assert.deepEqual(await placed(), later, 'the first song is laid out as the others');
+    const first = await placed();
+    assert.deepEqual([first.rows, first.row], [later.rows, later.row], 'the first song is laid out as the others');
+    for (const k of ['info', 'acts', 'meta']) assert.ok(Math.abs(first[k] - later[k]) < 1, `the first song's ${k} stays put (${first[k]} vs ${later[k]})`);
     // #151: the grid is the card's height at any window size (as a flex item it grew past the card, which clips it, and
     // the hashtags and Next fell off); the card has a cap; the explicit mark and the action icons follow the card.
     const fitted = () => page.evaluate(() => {
