@@ -4384,6 +4384,45 @@ try {
     assert.equal(r.spotify.saveMask, 'none', "Spotify's Home style keeps Spotify's buttons");
     assert.equal(r.spotify.playBg, 'rgb(255, 255, 255)');
   });
+  await check('Song Suggestions (#250): Recommended and Find more are Music\'s two-column card', async () => {
+    // Spotify 1.3.11's markup: the lists hold their height on a size-contained wrapper; Find more's field, a "See all"
+    // view's back button and its results are siblings, the results held at 418px.
+    await page.evaluate(() => {
+      Spicetify.Platform.History.push('/playlist/mock');
+      const row = (n, explicit) => `<div role="row"><div class="main-trackList-trackListRow main-trackList-trackListRowGrid" role="presentation"><div class="main-trackList-rowSectionStart" role="gridcell" aria-colindex="1"><div class="mock-art"><img class="main-image-image main-trackList-rowImage" width="40" height="40"></div><div class="main-trackList-rowMainContent"><div class="mock-title">Song ${n}</div><span>${explicit ? '<span data-encore-id="tagIcon" aria-label="Explicit">E</span>' : ''}</span><span class="mock-artist"><a href="/artist/a">Artist</a></span></div></div><div class="main-trackList-rowSectionVariable" role="gridcell" aria-colindex="2"><a href="/album/a">Album</a></div><div class="main-trackList-rowSectionEnd" role="gridcell" aria-colindex="3"><button data-testid="add-to-playlist-button" data-encore-id="buttonSecondary">Add</button></div></div></div>`;
+      const list = rows => `<div class="main-trackList-trackListContainer"><div role="grid" class="main-trackList-trackList" style="--grid-template-columns:[first] 4fr [var1] 2fr [last] 1fr"><div class="main-rootlist-wrapper" style="height:560px" data-scroll-size-contained><div class="main-rootlist-topSentinel" role="presentation" style="height:560px"></div><div role="presentation">${rows}</div><div class="main-rootlist-bottomSentinel" role="presentation"></div></div></div></div>`;
+      const rows = Array.from({ length: 10 }, (_, i) => row(i + 1, i === 0)).join('');
+      document.querySelector('[data-testid="playlist-page"]').insertAdjacentHTML('beforeend', `<div class="mock-suggest">
+        <style>.mock-suggest .main-rootlist-wrapper{position:relative;contain:size}.mock-suggest :is(.main-rootlist-topSentinel,.main-rootlist-bottomSentinel){position:absolute}.mock-suggest .main-trackList-trackListRowGrid{display:grid;grid-template-columns:var(--grid-template-columns);gap:16px;padding:0 16px;height:56px;align-items:center}.mock-suggest .main-trackList-rowSectionStart{display:flex;gap:12px;align-items:center}.mock-suggest .main-trackList-rowMainContent{display:grid;grid-template:"title title" "badges subtitle"/auto 1fr}.mock-suggest .main-trackList-rowMainContent > :nth-child(2){grid-area:badges}.mock-suggest .main-trackList-rowMainContent > :last-child{grid-area:subtitle}.mock-suggest .playlist-playlist-playlistInlineCurationSection{display:flex;justify-content:space-between}.mock-suggest .playlist-playlist-playlistInlineCurationBackButton{display:flex;margin:16px 0;border-radius:9999px}</style>
+        <div class="playlist-playlist-sectionGrid playlistRecommenderContainer"><div class="playlist-playlist-sectionTitleWrapper"><div class="playlist-playlist-header"><span>Önerilen</span><span class="playlist-playlist-subtitle">Bu listeye göre</span></div></div>${list(rows)}<button data-encore-id="buttonTertiary">Yenile</button></div>
+        <section class="playlist-playlist-playlistInlineCurationSection"><div class="playlist-playlist-playlistInlineCurationWrapper"><h2 class="playlist-playlist-playlistInlineCurationTitle">Listen için bir şeyler bulalım</h2><div role="search"><input></div></div><button class="playlist-playlist-playlistInlineCurationCloseButton"><svg viewBox="0 0 24 24" width="24" height="24"></svg></button></section>
+        <button class="playlist-playlist-playlistInlineCurationBackButton">Tüm şarkılar</button>
+        <div class="playlist-playlist-searchResultListContainer" data-testid="playlist-inline-curation-results" style="min-height:418px">${list(`<div role="row"><div data-testid="playlist-inline-curation-artist" role="presentation">Sanatçı</div></div>` + rows)}</div></div>`);
+    });
+    const look = () => page.evaluate(() => {
+      const card = document.querySelector('.mock-suggest .playlistRecommenderContainer'), rect = e => e.getBoundingClientRect(), cs = getComputedStyle;
+      const [a, b] = card.querySelectorAll('.main-trackList-trackListRow'), wrapper = card.querySelector('.main-rootlist-wrapper'), add = a.querySelector('[data-testid="add-to-playlist-button"]');
+      const refresh = card.querySelector(':scope > button'), results = document.querySelector('.mock-suggest [data-testid="playlist-inline-curation-results"]'), artist = results.querySelector('[role="row"]');
+      const tag = a.querySelector('[data-encore-id="tagIcon"]'), title = a.querySelector('.mock-title'), sub = a.querySelector('.mock-artist');
+      return { sameLine: Math.round(rect(a).top) === Math.round(rect(b).top), wrapperFits: Math.abs(rect(wrapper).height - rect(wrapper.children[1]).height) < 1,
+        album: cs(a.querySelector('.main-trackList-rowSectionVariable')).display, addFont: cs(add).fontSize, addMask: cs(add, '::before').maskImage.startsWith('url('),
+        refreshTop: rect(refresh).bottom < rect(a).top && rect(refresh).right > rect(b).right - 30, badgeInline: rect(tag).top < rect(sub).top && rect(tag).left > rect(title).right - 1,
+        artistSpans: Math.round(rect(artist).width) === Math.round(rect(results.querySelector('.main-rootlist-wrapper')).width), resultsFit: cs(results).minHeight,
+        cardBg: cs(card).backgroundColor !== 'rgba(0, 0, 0, 0)', backRadius: cs(document.querySelector('.mock-suggest .playlist-playlist-playlistInlineCurationBackButton')).borderTopLeftRadius };
+    });
+    assert.equal(await settingsWindow.state('suggestStyle'), 'Apple Music');
+    assert.deepEqual(await look(), { sameLine: true, wrapperFits: true, album: 'none', addFont: '0px', addMask: true, refreshTop: true, badgeInline: true, artistSpans: true, resultsFit: '0px', cardBg: true, backRadius: '0px' });
+    // Spotify's way keeps Spotify's list: one song a row, the album column and the Add pill.
+    await settingsWindow.pick('suggestStyle', 'Spotify');
+    const spotify = await look();
+    assert.equal(spotify.sameLine, false);
+    assert.notEqual(spotify.album, 'none');
+    assert.notEqual(spotify.addFont, '0px');
+    assert.equal(spotify.cardBg, false);
+    await settingsWindow.pick('suggestStyle', 'Apple Music');
+    assert.equal(await page.evaluate(() => document.body.classList.contains('am-suggest-apple')), true);
+    await page.evaluate(() => document.querySelector('.mock-suggest').remove());
+  });
   await check('no runtime errors', async () => assert.deepEqual(errors, []));
 } finally {
   await browser.close();

@@ -5091,6 +5091,10 @@
     note:T('Apple Music gibi: konuklar başlıkta “(feat. …)” olarak yazar.','Apple Music’s way: guests join the title as “(feat. …)”.'),
     apply:value=>{document.body.classList.toggle('am-album-feat',value==='apple');syncAlbum();}});
   // Album and playlist pages can take their colour from the artwork, like artist pages: a wash at the top, or the whole page.
+  // Recommended and the "Find more" search at a playlist's end as Music's Song Suggestions card (#250, user.css).
+  pageSetting({key:'suggestStyle',group:'pages',label:T('Şarkı önerileri','Song suggestions'),type:'choice',default:'apple',style:'segmented',which:true,
+    options:[['apple','Apple Music'],['spotify','Spotify']],note:T('Çalma listelerinin sonundaki Önerilen ve arama.','Recommended and search at the end of your playlists.'),context:['view'],here:()=>!!playlistId(),
+    apply:v=>document.body.classList.toggle('am-suggest-apple',v==='apple')});
   const tintOptions=[['off',T('Kapalı','Off')],['subtle',T('Hafif','Subtle')],['full',T('Tam','Full')]];
   pageSetting({key:'photoHeaders',group:'pages',section:T('Sayfa','Page'),rank:2,label:T('Fotoğraflı listeler kapakla açılsın','Open photo playlists with artwork'),note:T('Daily Mix, … Mix, Today\'s Top Hits.','Daily Mix, … Mix, Today\'s Top Hits.'),type:'toggle',default:true,context:['view'],here:()=>!!playlistId(),apply:()=>{photoReady=true;watchHeader();}});
   pageSetting({key:'albumTint',group:'pages',section:T('Sayfa','Page'),rank:0,tile:mini.albumTint,tileWith:()=>settings.albumTintFill,label:T('Sayfa rengi','Page colour'),note:T('Albüm ve çalma listesi sayfaları kapağın rengini alır.','Album and playlist pages take the artwork’s colour.'),type:'choice',style:'tiles',default:'off',options:tintOptions,context:['view'],here:()=>!!(albumId()||playlistId()),apply:syncAlbum});
