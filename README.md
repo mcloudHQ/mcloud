@@ -10,6 +10,8 @@
 
 </div>
 
+https://github.com/user-attachments/assets/76691c7f-ec3d-4d03-a2c3-60f1dd4a72ba
+
 ## Install
 
 You need [Spicetify](https://spicetify.app/docs/getting-started) first. Then either pick **mcloud** in the Spicetify Marketplace, or run:
