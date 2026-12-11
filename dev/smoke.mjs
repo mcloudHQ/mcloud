@@ -225,6 +225,26 @@ try {
     await page.evaluate(path => Spicetify.Platform.History.push(path), before);
   });
 
+  await check('artwork opens Spicy Lyrics\' full screen or Cinema View (fullscreenView, #254), Shift-click the other', async () => {
+    // Without Spicy Lyrics the row is dimmed: Spotify's own full screen has no Cinema View.
+    const entry = async () => { await page.click('#am-player .am-transport .am-dim', { button: 'right' }); const has = (await page.locator('#am-popover').innerText()).includes('Kapağa tıklama'); await page.keyboard.press('Escape'); return has; };
+    assert.equal(await entry(), false, 'no entry in the player\'s options without Spicy Lyrics');
+    // Spicy follows Shift with keydown/keyup on window and opens Cinema View when it is held at the click.
+    await page.evaluate(() => { const f = document.createElement('button'); f.id = 'SpicyLyrics_FullscreenButton'; let shift = false;
+      addEventListener('keydown', e => { if (e.key === 'Shift') shift = true; }); addEventListener('keyup', e => { if (e.key === 'Shift') shift = false; });
+      window.__spicyOpened = []; window.__spicyShift = () => shift; f.onclick = () => window.__spicyOpened.push(shift ? 'cinema' : 'full'); document.body.append(f); });
+    assert.equal(await entry(), true, 'an entry in the player\'s options with Spicy Lyrics');
+    const open = async shift => { await page.click('#am-fullscreen-toggle', shift ? { modifiers: ['Shift'] } : {}); return page.evaluate(() => [window.__spicyOpened.splice(0).join(), window.__spicyShift()]); };
+    assert.deepEqual(await open(false), ['full', false], 'full screen by default');
+    assert.deepEqual(await open(true), ['cinema', false], 'Shift-click: Cinema View, as Spicy\'s own button');
+    await settingsWindow.pick('fullscreenView', 'Cinema View');
+    assert.deepEqual(await open(false), ['cinema', false], 'Cinema View');
+    assert.deepEqual(await open(true), ['full', false], 'Shift-click: full screen');
+    await settingsWindow.pick('fullscreenView', 'Tam ekran');
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('mcloud:settings'))).fullscreenView, 'full');
+    await page.evaluate(() => document.getElementById('SpicyLyrics_FullscreenButton').remove());
+  });
+
   await check('Friend Activity opens as a sheet from the sidebar\'s account row', async () => {
     const friends = '#am-sidebar [aria-label="Arkadaş etkinliği"]';
     await page.click(friends);
@@ -1860,7 +1880,7 @@ try {
     assert.equal(await page.textContent('#am-settings .am-settings-title'), 'Kenar Çubuğu');
     // Rows: the label on the left, the control at the right; the "Apple Music or Spotify" choices last, under their heading.
     await page.click('#am-settings .am-settings-tab:has-text("Oynatıcı")');
-    assert.deepEqual(await page.locator('#am-settings .am-settings-label').allTextContents(), ['Albüm kapağı', 'Liquid Glass', 'Düğmeler', 'Oynatıcıda sağ tık', 'Şarkı adına tıklama']);
+    assert.deepEqual(await page.locator('#am-settings .am-settings-label').allTextContents(), ['Albüm kapağı', 'Kapağa tıklama', 'Liquid Glass', 'Düğmeler', 'Oynatıcıda sağ tık', 'Şarkı adına tıklama']);
     assert.deepEqual(await page.locator('#am-settings .am-settings-section').allTextContents(), ['Apple Music mı, Spotify mı?']);
     assert.ok(await page.evaluate(() => {
       const row = document.querySelector('#am-settings [data-key="artwork"]').getBoundingClientRect(), label = document.querySelector('#am-settings [data-key="artwork"] .am-settings-label').getBoundingClientRect(), sw = document.querySelector('#am-settings [data-key="artwork"] .am-settings-switch').getBoundingClientRect();
