@@ -2874,9 +2874,19 @@
     const buttons=[...document.querySelectorAll('.am-native-player button')];
     return document.querySelector('.am-native-player button[aria-describedby*="connect"]')||buttons[buttons.findIndex(b=>b.matches('[data-testid="control-button-queue"]'))+1]||null;
   }
+  // Spicy Lyrics' full-screen button opens Cinema View (its page over the window, no document full screen) when Shift is
+  // held: Spicy follows Shift with keydown/keyup on window and reads it on the click. settings.fullscreenView picks what a
+  // plain click opens and Shift-click the other (#254); Spicy's state is put back to the real key afterwards.
+  function spicyFullscreen(event) {
+    const held=!!event?.shiftKey,shift=down=>dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{key:'Shift',code:'ShiftLeft'}));
+    shift((settings.fullscreenView==='cinema')!==held);runSpicyControl('SpicyLyrics_FullscreenButton');shift(held);
+  }
+  defineSetting({key:'fullscreenView',group:'player',rank:.5,label:T('Kapağa tıklama','Clicking the artwork'),type:'choice',style:'segmented',default:'full',context:['player'],
+    options:[['full',T('Tam ekran','Full screen')],['cinema','Cinema View']],dim:()=>!document.getElementById('SpicyLyrics_FullscreenButton'),
+    note:T('Spicy Lyrics’in görünümü. Cinema View pencerede kalır; Shift ile tıklama ötekini açar.','Spicy Lyrics’ view. Cinema View stays in the window; Shift-click opens the other.')});
   // Artwork opens Spicy Lyrics' fullscreen view, or Spotify's own when it is absent.
-  function toggleFullscreen() {
-    if(document.getElementById('SpicyLyrics_FullscreenButton')){runSpicyControl('SpicyLyrics_FullscreenButton');return;}
+  function toggleFullscreen(event) {
+    if(document.getElementById('SpicyLyrics_FullscreenButton')){spicyFullscreen(event);return;}
     const native=document.querySelector('[data-testid="fullscreen-mode-button"]');
     if(native)native.click();else notify(T('Tam ekran bu Spotify sürümünde kullanılamıyor.','Full screen is not available in this version of Spotify.'));
   }
@@ -3012,7 +3022,7 @@
   // Full screen: beside the player, Spicy Lyrics' page (its own button, clicked), and on that page Spicy's own full
   // screen. Without Spicy Lyrics (or with the controls in the pane) the pane fills the window itself; Esc or the button
   // again leaves.
-  const npFull=button(T('Tam ekran sözler','Full-screen lyrics'),'expand',()=>npFullscreen(!npFullOn),'am-np-fullscreen');
+  const npFull=button(T('Tam ekran sözler','Full-screen lyrics'),'expand',event=>npFullscreen(!npFullOn,event),'am-np-fullscreen');
   // Beside the player the pane closes itself; it comes back from the player's Now Playing button or its "…" menu.
   const npClose=button(T('Şimdi Çalan\'ı kapat','Close Now Playing'),'close',()=>npOpen(false),'am-np-close');
   // The pane's own options (#179), as Music on iPhone keeps them in Now Playing: drawn from the settings' definitions.
@@ -3099,8 +3109,8 @@
   }
   npToggle.addEventListener('pointerenter',npPrepare);npToggle.addEventListener('focus',npPrepare);
   let npFullOn=false;
-  function npFullscreen(on) {
-    if(on&&npHandsToSpicy()){runSpicyControl(routePath()==='/SpicyLyrics'?'SpicyLyrics_FullscreenButton':'SpicyLyrics_PageButton');return;}
+  function npFullscreen(on,event) {
+    if(on&&npHandsToSpicy()){if(routePath()==='/SpicyLyrics')spicyFullscreen(event);else runSpicyControl('SpicyLyrics_PageButton');return;}
     if(npFullOn===on)return;
     npFullOn=on;npAnim?.cancel();npAnim=null;document.body.classList.toggle('am-np-full',on);npSyncFull();
     // The lines move to a new layout: back to the one being sung (or loaded, when the pane showed none).
