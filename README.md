@@ -10,6 +10,8 @@
 
 </div>
 
+https://github.com/user-attachments/assets/76691c7f-ec3d-4d03-a2c3-60f1dd4a72ba
+
 ## Install
 
 You need [Spicetify](https://spicetify.app/docs/getting-started) first. Then either pick **mcloud** in the Spicetify Marketplace, or run:
@@ -38,6 +40,8 @@ Run the same command again to update, or after a Spotify update removes the them
 - **macOS window buttons on Windows** (optional): red, yellow and green in place of minimise, maximise and close, on the left or right (**Settings → General → Window buttons**).
 - **Spicy Lyrics** works from the player and the Now Playing panel, if you have it installed.
 - **Lightweight:** no downloads besides Spotify's own artwork; background work stops while the window is hidden.
+
+<p align="center"><img width="880" alt="An album page in mcloud scrolling under the glass toolbar, then the pointer resting on the floating player's progress bar, which thickens and shows the elapsed and remaining time" src="docs/player.gif" /></p>
 
 <p align="center"><img width="880" alt="An artist page in mcloud: full-width photo, name and play button, Latest Release and Top Songs, the window tinted pink by the photo" src="docs/artist.png" /></p>
 
