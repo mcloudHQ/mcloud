@@ -1071,6 +1071,23 @@ try {
     await page.waitForFunction(() => !document.body.classList.contains('am-search-results'));
   });
 
+  await check('an artist without a photo shows no broken-image dots on its circle', async () => {
+    await page.evaluate(() => {
+      window.__savedSearch = window.__mockSearch;
+      const bare = { __typename: 'Artist', uri: 'spotify:artist:bare', profile: { name: 'Bare' }, visuals: { avatarImage: null } };
+      window.__mockSearch = { ...window.__savedSearch, topResultsV2: { itemsV2: [{ item: { data: bare } }, ...window.__savedSearch.topResultsV2.itemsV2.slice(1)] },
+        artists: { items: [{ data: bare }, ...window.__savedSearch.artists.items.slice(1)] } };
+      Spicetify.Platform.History.push('/search/bare');
+    });
+    await page.waitForSelector('#am-search .am-card[data-uri="spotify:artist:bare"]');
+    // Chromium frames an <img> without a source in grey; on a circle its tangent points showed as white dots.
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#am-search :is(.am-card,.am-top-result)[data-uri="spotify:artist:bare"] img')].map(img => [img.hasAttribute('src'), getComputedStyle(img).visibility])),
+      [[false, 'hidden'], [false, 'hidden']]);
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#am-search .am-card:not([data-uri="spotify:artist:bare"]) .am-card-art img')).visibility), 'visible');
+    await page.evaluate(() => { window.__mockSearch = window.__savedSearch; Spicetify.Platform.History.push('/'); });
+    await page.waitForFunction(() => !document.body.classList.contains('am-search-results'));
+  });
+
   await check('locale-prefixed artist links and portrait-only artists', async () => {
     await page.evaluate(() => { window.__savedHeader = window.__mockArtist.headerImage; window.__mockArtist.headerImage = null; Spicetify.Platform.History.push('/intl-tr/artist/plain'); });
     await page.waitForSelector('body.am-artist-open .am-hero-avatar .am-hero-portrait');
