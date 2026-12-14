@@ -1,11 +1,11 @@
-/* AppleMusicMac 2.9. Local theme UI; no remote scripts or credentials. */
+/* AppleMusicMac 2.10. Local theme UI; no remote scripts or credentials. */
 (async () => {
   if (window.__appleMusicMac) return;
   window.__appleMusicMac = true;
   // Marketplace loads theme.js and user.css from GitHub Pages. Its deploy (.github/workflows/pages.yml) writes the
   // commit here and on both files' first line; jsDelivr and local copies keep 'dev'.
   // VERSION follows the comment on the first line (bump both); the settings window shows it.
-  const VERSION = '2.9';
+  const VERSION = '2.10';
   const BUILD = 'dev', REPO = 'mcloudHQ/mcloud', PAGES = 'https://mcloudhq.github.io/mcloud/';
   const pages = window.__amPages = { build: BUILD };
   // Installs made before Pages stored jsDelivr @main URLs (or raw ones Marketplace sends to jsDelivr). Marketplace
@@ -3376,7 +3376,7 @@
   // supported streams"), and Apple's motion artwork is H.264 or HEVC only, so its options are offered only where it plays.
   const h264=!!document.createElement('video').canPlayType('video/mp4; codecs="avc1.64001f"');
   const hasMedia=v=>!!(v.srcObject||v.getAttribute('src'));
-  const motionTag='mcloud-spicetify/2.9'; // keep in step with the version comment at the top
+  const motionTag='mcloud-spicetify/2.10'; // keep in step with the version comment at the top
   let npMotionToken=0,npMotionStore={};
   try{npMotionStore=JSON.parse(localStorage.getItem('mcloud:motion')||'{}')||{};}catch{}
   const npMotionLookups=new Map();

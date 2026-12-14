@@ -1954,7 +1954,7 @@ try {
     assert.deepEqual(await page.locator('#am-settings [data-key="appearance"] .am-settings-tile-label').allTextContents(), ['Koyu', 'Açık']);
     await page.click('#am-settings [data-key="accent"] [aria-label="Mavi"]');
     assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--am-accent')), '#0a84ff');
-    assert.equal(await page.textContent('#am-settings .am-settings-about .am-settings-value'), '2.9');
+    assert.equal(await page.textContent('#am-settings .am-settings-about .am-settings-value'), '2.10');
     await page.click('#am-settings .am-settings-about .am-settings-button:has-text("Varsayılanlara Dön…")');
     assert.deepEqual(await page.locator('#am-settings .am-settings-about .am-settings-button').allTextContents(), ['Vazgeç', 'Varsayılanlara Dön']);
     await page.click('#am-settings .am-settings-about .am-settings-button:has-text("Vazgeç")');

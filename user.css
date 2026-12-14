@@ -1,4 +1,4 @@
-/* AppleMusicMac 2.9 — reference-proportioned layout for Spotify 1.3.x. */
+/* AppleMusicMac 2.10 — reference-proportioned layout for Spotify 1.3.x. */
 :root {
  --am-side:clamp(220px,15.5vw,300px); --am-header:76px; --am-page-top:56px; --am-pad:clamp(28px,2.6vw,48px); --am-font:clamp(13px,.98vw,20px);
  --am-accent:#fa2d48; --am-accent-focus:var(--am-accent-focus);
