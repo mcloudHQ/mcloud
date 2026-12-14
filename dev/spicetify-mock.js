@@ -50,6 +50,8 @@
       getProgressPercent: () => state.progress / state.duration, seek: ms => { state.progress = ms; },
       getHeart: () => state.liked, toggleHeart: () => { state.liked = !state.liked; },
       back() {}, next() {},
+      // Podcasts' 15 s back / 30 s forward (the player's episode buttons).
+      skipBack: ms => { (window.__skipBy ||= []).push(-ms); }, skipForward: ms => { (window.__skipBy ||= []).push(ms); },
       playUri: async uri => { window.__playedUri = uri; },
       addEventListener: (n, f) => (playerListeners[n] ||= []).push(f),
     },
@@ -60,10 +62,15 @@
         push(p) { this.location = typeof p === 'string' ? { pathname: p, search: '' } : { pathname: p.pathname, search: p.search || '' }; listeners.forEach(f => f(this.location)); },
         listen: f => listeners.push(f),
       },
+      // A show's episodes, newest first, and an episode's details (its description, the pane's text when it has no transcript).
+      ShowAPI: { getContents: async uri => ({ totalCount: 1, items: [{ type: 'episode', uri: 'spotify:episode:latest', name: 'Latest', playedState: { state: 'NOT_STARTED' } }] }),
+        getEpisodeOrChapter: async uri => ({ uri, description: 'An episode about nothing.\nSecond paragraph.' }) },
       UserAPI: { getUser: async () => ({ username: 'emir', displayName: 'Emir Bilici', images: [] }) },
       PlayerAPI: {
         addToQueue: async items => { (window.__queueAdds ||= []).push(...items); },
         play: async () => {},
+        // Playback speed (episodes); Spotify keeps it in the player's state.
+        setSpeed: async v => { window.__speed = v; Spicetify.Player.origin._state.speed = v; },
         skipTo: async item => { (window.__skips ||= []).push(item); },
         removeFromQueue: async items => { (window.__queueRemoves ||= []).push(...items); },
         // Spotify's reorder: songs (by uid) move before or after another; dropped before a queued song, they join the queue.
@@ -216,6 +223,9 @@
   // Spotify's lyrics (color-lyrics, line synced) for the playing track; other requests are the radio lookup.
   const lyricLines = ['Round your city, round the clock', 'Everybody needs you', 'No, you can\'t make everybody equal', 'Although you got beautiful people', '♪', 'Every night fucks every day up', 'Every day patches the night up'];
   Spicetify.CosmosAsync = { get: async url => { (window.__cosmos ||= []).push(url);
+    // An episode's transcript (Spotify's read-along: speaker titles, then sentences); only spotify:episode:1 has one.
+    if (url.includes('/transcript-read-along/')) { if (!url.includes('/episode/1?')) throw new Error('404');
+      return { section: [{ startMs: 0, title: { title: 'Speaker 1' } }, { startMs: 0, text: { sentence: { startMs: 0, text: 'Welcome to the show.' } } }, { startMs: 4000, text: { sentence: { startMs: 4000, text: 'Thanks for having me.' } } }] }; }
     if (url.includes('/color-lyrics/')) { if (!url.includes('/track/1?')) throw new Error('404');
       return { lyrics: { syncType: 'LINE_SYNCED', providerDisplayName: 'Musixmatch', lines: lyricLines.map((words, i) => ({ startTimeMs: String(60000 + i * 10000), words })) }, colors: {} }; }
     return { mediaItems: [{ uri: 'spotify:playlist:radio' }] }; } };

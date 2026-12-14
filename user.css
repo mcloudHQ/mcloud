@@ -765,6 +765,14 @@ body.am-search-open section[data-shelf]:has(> [data-am-genres] > [role="listitem
 #am-player .am-play svg {width:32px;height:32px;animation:am-icon-in .22s cubic-bezier(.2,.9,.3,1.3)}
 #am-player :is([data-am-button="previous"],[data-am-button="next"]) svg {width:20px;height:20px}
 #am-player .am-active {color:var(--am-accent-focus)}
+/* Podcasts (am-episode): back 15 / forward 30 in place of previous and next, no shuffle or repeat, and the speed. */
+body:not(.am-episode) :is(.am-transport .am-skip,.am-speed),body.am-episode .am-transport :is([data-am-button="shuffle"],[data-am-button="previous"],[data-am-button="next"],[data-am-button="repeat"]) {display:none!important}
+#am-player .am-skip svg {width:22px;height:22px}
+#am-player .am-transport .am-skip {width:40px}
+:is(#am-player,#am-nowplaying) button.am-speed {width:auto;min-width:32px;height:22px;padding:0 6px;border-radius:6px;place-items:center;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1;color:var(--am-icon);box-shadow:inset 0 0 0 1.2px currentColor}
+:is(#am-player,#am-nowplaying) button.am-speed:hover {color:rgb(var(--am-ink))}
+#am-nowplaying button.am-speed {color:var(--am-np-sub)}
+#am-nowplaying button.am-speed:hover {color:var(--am-np-text)}
 @keyframes am-icon-in {from{transform:scale(.55);opacity:0}}
 /* LCD: artwork, title row, marquee subtitle and the hairline scrubber. */
 .am-player-track {position:relative;min-width:0;height:100%}
@@ -2068,7 +2076,8 @@ body.am-np-compact:not(.am-np-full) #am-nowplaying .am-explicit {width:13px;heig
 #am-nowplaying button[hidden] {display:none}
 #am-nowplaying svg {pointer-events:none}
 #am-nowplaying :is(.am-np-star,.am-np-more) {flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:var(--am-np-chip)}
-#am-nowplaying :is(.am-np-star,.am-np-more) svg {width:17px;height:17px}
+/* 18px: an even size in the 30px circle keeps the icon on whole pixels (17px sat half a pixel off). */
+#am-nowplaying :is(.am-np-star,.am-np-more) svg {width:18px;height:18px}
 #am-nowplaying .am-np-star.am-active {color:var(--am-accent)}
 #am-nowplaying .am-np-star.am-active svg path {fill:currentColor}
 /* Lyrics, as in Apple Music: large bold lines, the one being sung bright and the rest dim. */
@@ -2285,6 +2294,57 @@ body.am-np-spicy:not(.am-np-spicybg):not(.am-panel-open).am-ready .am-native-rig
 /* Spicy rounds it by var(--section-border-radius, 8px); Spotify 1.3.10 dropped the variable, so its top corners showed
    the panel's grey under the toolbar. The docked panel is square, as in Music. */
 body.am-ready .am-native-right aside > .spicy-dynamic-bg {border-radius:0!important}
+/* Video podcasts: the episode's video in the artwork's place, 16:9 and whole; the box shrinks to it beside the lyrics. */
+#am-nowplaying.am-np-video .am-np-cover {width:min(100cqw,100cqh*16/9);aspect-ratio:16/9;background:#000}
+#am-nowplaying.am-np-video .am-np-motion {object-fit:contain}
+/* The video opens over the window from its click (videoToggle); a hover shows that, as Music's expand button does. */
+#am-nowplaying.am-np-video .am-np-cover::before {content:'';position:absolute;right:10px;bottom:10px;z-index:2;width:30px;height:30px;border-radius:50%;pointer-events:none;background:rgb(30 30 30/.5) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7'/%3E%3C/svg%3E") center/14px no-repeat;backdrop-filter:blur(16px) saturate(1.6);-webkit-backdrop-filter:blur(16px) saturate(1.6);box-shadow:inset 0 0 0 1px rgb(255 255 255/.12);opacity:0;transition:opacity .2s}
+#am-nowplaying.am-np-video .am-np-cover:hover::before {opacity:1}
+/* Transcripts read as text, not as sung lines: smaller, the speaker's name over a change of voice. */
+body:not(.am-none) #am-nowplaying.am-np-transcript .am-np-lyrics .am-np-line {font-size:clamp(17px,1.3vw,20px);font-weight:600;line-height:1.35;letter-spacing:-.01em}
+body:not(.am-none) #am-nowplaying.am-np-transcript .am-np-lyrics .am-np-line + .am-np-line {margin-top:10px}
+body:not(.am-none) #am-nowplaying.am-np-transcript .am-np-lyrics.am-np-unsynced .am-np-line {font-size:15px;font-weight:400;line-height:1.5}
+#am-nowplaying .am-np-speaker {margin:22px 0 6px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--am-np-sub)}
+#am-nowplaying .am-np-speaker:first-child {margin-top:0}
+#am-nowplaying.am-np-video.am-np-moving .am-np-cover img {visibility:hidden}
+body:not(.am-np-only,.am-np-blend,.am-np-full) #am-nowplaying.am-np-video .am-np-art {flex-basis:calc((var(--am-np-w) - 44px)*9/16);min-height:0}
+/* …and over the window from the artwork's click, under the floating player. */
+#am-video {position:fixed;inset:0;z-index:59;background:#000}
+#am-video[hidden] {display:none}
+#am-video :is(img,video) {position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
+#am-video img:not([src]),#am-video.am-video-playing img {visibility:hidden}
+#am-video video {opacity:0;transition:opacity .3s}
+#am-video.am-video-playing video {opacity:1}
+/* Its chrome is the player's glass; it fades with the pointer, and the floating player with it (am-video-idle). */
+#am-video :is(.am-video-close,.am-video-tools button,.am-video-big) {display:grid;place-items:center;padding:0;border:0;border-radius:50%;color:#fff;cursor:pointer;background:rgb(40 40 40/.42);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);box-shadow:inset 0 1px 1px rgb(255 255 255/.18),inset 0 0 0 1px rgb(255 255 255/.08),0 4px 16px #0004;transition:background .2s,transform .12s;-webkit-app-region:no-drag}
+#am-video :is(.am-video-close,.am-video-tools button):is(:hover,:focus-visible),#am-video .am-video-big:hover {background:rgb(70 70 70/.5)}
+#am-video :is(.am-video-close,.am-video-tools button,.am-video-big):active {transform:scale(.92)}
+#am-video :is(.am-video-close,.am-video-tools button) {width:36px;height:36px}
+#am-video :is(.am-video-close,.am-video-tools button) svg {width:16px;height:16px;stroke-width:2.1}
+/* Liquid Glass (#am-video.am-video-glass): the player's own glass (theme.js toolbarLens, the round toolbar buttons'
+   state), a face 12px larger than the button under its icon and the hairline, as #am-player's; nothing drawn on top. */
+#am-video.am-video-glass :is(.am-video-close,.am-video-tools button,.am-video-big) {isolation:isolate;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+#am-video.am-video-glass .am-video-tools button {position:relative}
+#am-video .am-video-face {inset:calc(-1 * var(--am-tg-m,0px));z-index:-1}
+#am-video:not(.am-video-glass) :is(.am-video-face,.am-tglass-rim) {display:none}
+#am-video .am-tglass-rim {z-index:-1}
+#am-video.am-video-glass :is(.am-video-close,.am-video-tools button,.am-video-big) svg {filter:drop-shadow(0 1px 2px #0006)}
+#am-video.am-video-glass :is(.am-video-close,.am-video-tools button,.am-video-big):is(:hover,:focus-visible) {--am-tg-glow:.1}
+#am-video .am-video-tools button[hidden] {display:none}
+#am-video .am-video-close {position:absolute;top:56px;left:20px}
+#am-video .am-video-tools {position:absolute;top:56px;right:20px;display:flex;gap:10px}
+#am-video .am-video-meta {position:absolute;top:56px;left:70px;right:140px;min-height:36px;display:flex;flex-direction:column;justify-content:center;color:#fff;text-shadow:0 1px 8px #0009;pointer-events:none}
+#am-video .am-video-title {font-size:15px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#am-video .am-video-show {font-size:13px;line-height:1.3;color:rgb(255 255 255/.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#am-video::after {content:'';position:absolute;inset:0 0 auto;height:140px;z-index:0;pointer-events:none;background:linear-gradient(#0000008c,#0000);transition:opacity .4s}
+#am-video :is(.am-video-close,.am-video-tools,.am-video-meta,.am-video-big) {z-index:1;transition:opacity .4s,background .2s,transform .12s}
+#am-video .am-video-big {position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;opacity:0;pointer-events:none}
+#am-video .am-video-big svg {width:34px;height:34px;margin-left:2px}
+#am-video.am-video-paused .am-video-big {opacity:1;pointer-events:auto}
+body.am-video-idle #am-video {cursor:none}
+body.am-video-idle #am-video:not(.am-video-paused) :is(.am-video-close,.am-video-tools,.am-video-meta),body.am-video-idle #am-video:not(.am-video-paused)::after {opacity:0;pointer-events:none}
+body.am-video-open #am-player {transition:opacity .4s}
+body.am-video-idle:has(#am-video:not(.am-video-paused)) #am-player {opacity:0;pointer-events:none}
 /* Spotify's view paints its own background (the aside's ::before, white in light mode) and the card's hosts, which Spicy marks. */
 body.am-np-spicy:not(.am-panel-open).am-ready .am-native-right :is(.SpicyLyrics_NPVStretch,[data-am-np-fill]) {background:transparent!important;border-radius:0!important}
 body.am-np-spicy:not(.am-panel-open).am-ready .am-native-right aside[data-am-np-fill]::before {background:transparent!important}
@@ -2493,6 +2553,83 @@ body.am-home-apple .am-native-main a[data-encore-id="box"]:has(> div > div > #pr
 body.am-home-apple .am-native-main a[data-encore-id="box"]:has(> div > div > #promotion-default-native-title) button[data-encore-id="buttonTertiary"] :is(svg,span) {width:14px!important;height:14px!important}
 body.am-home-apple .am-native-main a[data-encore-id="box"]:has(> div > div > #promotion-default-native-title) .am-card-more {left:144px;right:auto;bottom:8px}
 body.am-home-apple .am-native-main a[data-encore-id="box"]:has(> div > div > #promotion-default-native-title):is(:hover,:focus-within) .am-card-more {opacity:1}
+/* Podcast pages (body.am-show-page / .am-episode-page, settings.podcastStyle), as Apple Podcasts draws them: no colour
+   wash from the artwork, the artwork beside a bold title and the show (or host) in the accent, pills for Play and
+   Follow, and episode rows as Podcasts lists them (date over a bold title, the description, a play pill with the time). */
+body.am-podcast-page .am-native-main :is([data-testid="entity-header"] .main-entityHeader-backgroundColor,.playlist-playlist-actionBarBackground-background,[data-testid="overscroll-background"]),body.am-podcast-page .am-native-main .before-scroll-node > :has(> [data-testid="background-image"]) {display:none!important}
+body.am-podcast-page .am-native-main [data-testid="entity-header"] {height:auto!important;min-height:0!important;max-height:none!important;padding:12px 0 0!important;background:none!important}
+body.am-podcast-page .am-native-main [data-testid="entity-header"] + *,body.am-episode-page .am-native-main section[data-testid="episode"] > [data-testid="entity-header"] + div {background:none!important}
+body.am-podcast-page .am-native-main [data-testid="entity-header"] .main-entityHeader-contentWrapper {height:auto!important;min-height:0!important;align-items:center!important;gap:clamp(20px,2.4cqi,32px)}
+body.am-podcast-page .am-native-main [data-testid="entity-header"] .main-entityHeader-imageContainer {width:clamp(150px,30cqi,230px)!important;height:clamp(150px,30cqi,230px)!important;min-width:0!important;flex:none!important;margin:0!important;box-shadow:0 10px 30px #0000002e!important;border-radius:10px!important}
+body.am-podcast-page .am-native-main [data-testid="entity-header"] .main-entityHeader-imageContainer :is(img,.main-entityHeader-image) {width:100%!important;height:100%!important;border-radius:10px!important;box-shadow:none!important;object-fit:cover}
+body.am-podcast-page .am-native-main [data-testid="entity-header"] .main-entityHeader-headerText {justify-content:center!important;gap:2px!important}
+body.am-podcast-page .am-native-main [data-testid="entity-header"] .main-entityHeader-pretitle {display:none!important}
+body.am-podcast-page .am-native-main [data-testid="entity-header"] h1 {font-size:clamp(22px,2.3cqi,30px)!important;font-weight:700!important;letter-spacing:-.015em!important;line-height:1.18!important;white-space:normal!important;color:rgb(var(--am-ink))!important;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+body.am-podcast-page .am-native-main [data-testid="entity-header"] h1 span {font:inherit!important;color:inherit!important}
+body.am-podcast-page .am-native-main [data-testid="entity-header"] [data-testid="entityAuthor"] {font-size:clamp(17px,1.8cqi,22px)!important;font-weight:400!important;color:var(--am-accent)!important}
+body.am-podcast-page .am-native-main [data-testid="entity-header"] [data-testid="entityAuthor"] span {color:inherit!important;font:inherit!important}
+/* Action bar: Spotify's Follow and the theme's Play (show page), Play (episode page) as pills; the round buttons as Music's. */
+body.am-podcast-page .am-native-main [data-testid="action-bar"] {padding-top:20px!important;padding-bottom:16px!important}
+body.am-podcast-page .am-native-main [data-testid="action-bar-row"] {gap:10px;align-items:center}
+body.am-podcast-page .am-native-main [data-testid="action-bar-row"] :is(button[data-encore-id="buttonSecondary"],.am-podcast-play),body.am-episode-page .am-native-main [data-testid="action-bar-row"] button[data-encore-id="buttonPrimary"] {box-sizing:border-box;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;width:auto!important;min-width:96px;height:32px!important;min-height:0!important;padding:0 16px!important;border:0!important;border-radius:999px!important;box-shadow:none!important;transform:none!important;font:600 13px/1 var(--encore-body-font-stack)!important;letter-spacing:0!important;cursor:pointer}
+body.am-podcast-page .am-native-main [data-testid="action-bar-row"] .am-podcast-play,body.am-episode-page .am-native-main [data-testid="action-bar-row"] button[data-encore-id="buttonPrimary"] {background:var(--am-accent)!important;color:#fff!important}
+body.am-podcast-page .am-native-main [data-testid="action-bar-row"] button[data-encore-id="buttonSecondary"] {background:rgb(var(--am-ink)/.06)!important;color:var(--am-accent)!important}
+body.am-podcast-page .am-native-main [data-testid="action-bar-row"] :is(button[data-encore-id="buttonSecondary"],.am-podcast-play,button[data-encore-id="buttonPrimary"]):hover {filter:brightness(1.06)}
+body.am-podcast-page .am-native-main [data-testid="action-bar-row"] .am-podcast-play svg {width:13px;height:13px}
+/* Spotify's round play: its inner box becomes the pill's content, with the label after the icon. */
+body.am-episode-page .am-native-main [data-testid="action-bar-row"] button[data-encore-id="buttonPrimary"] > span {display:contents!important}
+body.am-episode-page .am-native-main [data-testid="action-bar-row"] button[data-encore-id="buttonPrimary"] svg {width:13px!important;height:13px!important;fill:currentColor}
+body.am-episode-page .am-native-main [data-testid="action-bar-row"] button[data-encore-id="buttonPrimary"]::after {content:var(--am-t-play,"Çal")}
+body.am-episode-page .am-native-main [data-testid="action-bar-row"] .main-playButton-PlayButton,body.am-episode-page .am-native-main [data-testid="action-bar-row"] div:has(> .main-playButton-PlayButton) {width:auto!important;height:auto!important}
+body.am-podcast-page .am-native-main [data-testid="action-bar"] button[data-encore-id="buttonTertiary"] {width:32px!important;height:32px!important;min-height:0!important;padding:0!important;border-radius:50%!important;background:rgb(var(--am-ink)/.06)!important;color:var(--am-accent)!important}
+body.am-podcast-page .am-native-main [data-testid="action-bar"] button[data-encore-id="buttonTertiary"] svg {width:16px!important;height:16px!important}
+/* The episode's date, length and progress line: Podcasts' small grey caption, above the buttons. */
+body.am-episode-page .am-native-main [data-testid="action-bar"] > div:first-child {font-size:12px;color:var(--am-sub)!important;text-transform:uppercase;letter-spacing:.02em;margin-bottom:12px}
+body.am-episode-page .am-native-main [data-testid="action-bar"] > div:first-child :is(p,span) {color:var(--am-sub)!important;font-size:12px!important;font-weight:600}
+/* Description / Transcript: the segmented control Music's views use, not Spotify's underlined tabs. */
+body.am-episode-page .am-native-main [data-encore-id="tabList"] {display:inline-flex!important;width:auto!important;gap:2px;padding:2px!important;border-radius:9px;background:rgb(var(--am-ink)/.06);margin:4px 0 16px}
+body.am-episode-page .am-native-main [data-encore-id="tabList"] button[role="tab"] {height:26px!important;min-height:0!important;padding:0 14px!important;border-radius:7px!important;color:rgb(var(--am-ink))!important;box-shadow:none!important}
+body.am-episode-page .am-native-main [data-encore-id="tabList"] button[role="tab"]::after,body.am-episode-page .am-native-main [data-encore-id="tabList"] button[role="tab"]::before {display:none!important}
+body.am-episode-page .am-native-main [data-encore-id="tabList"] button[role="tab"][aria-selected="true"] {background:var(--am-bg)!important;box-shadow:0 1px 3px #0000002e,0 0 0 .5px #0000000f!important}
+body.am-episode-page .am-native-main [data-encore-id="tabList"] button[role="tab"] span {font-size:13px!important;font-weight:500!important;color:inherit!important}
+body.am-episode-page .am-native-main [data-encore-id="tabPanel"] {color:rgb(var(--am-ink)/.85);font-size:14px;line-height:1.5}
+body.am-episode-page .am-native-main [data-encore-id="tabPanel"] :is(p,div) {color:inherit!important}
+body.am-episode-page .am-native-main [data-encore-id="tabPanel"] a {color:var(--am-accent)!important}
+body.am-episode-page .am-native-main [data-encore-id="tabPanel"] button span {color:var(--am-accent)!important;font-weight:500!important}
+body.am-episode-page .am-native-main [data-encore-id="tabPanel"] a[data-encore-id="buttonSecondary"] {display:inline-flex!important;align-items:center;height:30px!important;min-height:0!important;margin-top:16px;padding:0 14px!important;border:0!important;border-radius:999px!important;box-shadow:none!important;background:rgb(var(--am-ink)/.06)!important;color:var(--am-accent)!important;font:600 13px/1 var(--encore-body-font-stack)!important}
+/* Show page: the sort and filter pop-ups as the library's, the About column quiet. */
+body.am-show-page .am-native-main [data-testid="show-all-episode-list"] button.x-sortBox-sortDropdown {box-sizing:border-box;height:28px!important;padding:0 10px!important;gap:6px;border:1px solid rgb(var(--am-ink)/.078)!important;border-radius:8px!important;background:rgb(var(--am-ink)/.039)!important}
+body.am-show-page .am-native-main [data-testid="show-all-episode-list"] button.x-sortBox-sortDropdown span {font-size:13px!important;font-weight:500!important;color:var(--am-text)!important}
+body.am-show-page .am-native-main [data-testid="show-all-episode-list"] button.x-sortBox-sortDropdown svg {width:10px!important;height:10px!important;color:var(--am-sub)}
+/* Episode rows: date (and E) on top, the title bold, two lines of description, then the play pill carrying the time
+   (Spotify's play button stretched over it) and the row's "…". Spotify's nodes stay; display:contents lets a grid place
+   the ones nested in its boxes. The artwork, the show's name (this page's) and the add/download/share icons go. */
+body.am-show-page .am-native-main [data-testid^="episode-"] > [data-encore-id="listRow"] {display:grid!important;grid-template-columns:auto auto 1fr auto;align-items:center;column-gap:0;row-gap:4px;padding:16px 4px 14px!important;height:auto!important}
+body.am-show-page .am-native-main [data-testid^="episode-"] > [data-encore-id="listRow"] > div:nth-last-child(4) {display:none!important}
+body.am-show-page .am-native-main [data-testid^="episode-"] > [data-encore-id="listRow"] > div:is(:nth-last-child(3),:nth-last-child(2),:last-child),body.am-show-page .am-native-main [data-testid^="episode-"] > [data-encore-id="listRow"] > div:is(:nth-last-child(3),:nth-last-child(2),:last-child) > div,body.am-show-page .am-native-main [data-testid^="episode-"] [data-encore-id="listRowDetails"] + div,body.am-show-page .am-native-main [data-testid^="episode-"] [data-encore-id="listRowDetails"] + div > div {display:contents!important}
+body.am-show-page .am-native-main [data-testid^="episode-"] [data-encore-id="listRowDetails"] + div > div:has(> [data-encore-id="tagIcon"]) {display:flex!important;grid-row:1;grid-column:1;margin-right:6px}
+body.am-show-page .am-native-main [data-testid^="episode-"] [data-encore-id="listRowDetails"] + div > div:last-child > :first-child {grid-row:1;grid-column:2/5;justify-self:start;font-size:11px!important;font-weight:600!important;text-transform:uppercase;letter-spacing:.03em;color:var(--am-sub)!important}
+body.am-show-page .am-native-main [data-testid^="episode-"] [data-encore-id="listRowTitle"] {grid-row:2;grid-column:1/5;margin:0!important}
+body.am-show-page .am-native-main [data-testid^="episode-"] [data-encore-id="listRowTitle"] a {font-size:15px!important;font-weight:600!important;color:rgb(var(--am-ink))!important}
+body.am-show-page .am-native-main [data-testid^="episode-"] [data-encore-id="listRowSubtitle"] {display:none!important}
+body.am-show-page .am-native-main [data-testid^="episode-"] [data-encore-id="listRowDetails"] {grid-row:3;grid-column:1/5;margin:2px 0 6px!important;font-size:13px!important;line-height:1.4!important;color:var(--am-sub)!important}
+body.am-show-page .am-native-main [data-testid^="episode-"] [data-encore-id="listRowDetails"] > span {-webkit-line-clamp:2!important}
+body.am-show-page .am-native-main [data-testid^="episode-"] [data-encore-id="listRowDetails"] + div > div:last-child > :nth-child(2) {grid-row:4;grid-column:1/3;justify-self:start;z-index:0;display:flex;align-items:center;gap:8px;height:28px;margin:0!important;padding:0 14px 0 30px;border-radius:999px;background:rgb(var(--am-ink)/.06);color:var(--am-accent)!important;font-size:13px!important;font-weight:600!important;pointer-events:none}
+body.am-show-page .am-native-main [data-testid^="episode-"] [data-encore-id="listRowDetails"] + div > div:last-child > :nth-child(2) * {color:inherit!important;font:inherit!important;text-transform:none!important;letter-spacing:0!important}
+body.am-show-page .am-native-main [data-testid^="episode-"] [data-encore-id="listRowDetails"] + div > div:last-child > :nth-child(2)::before,body.am-show-page .am-native-main [data-testid^="episode-"] [data-encore-id="listRowDetails"] + div > div:last-child > :nth-child(2) *::before {content:none!important;display:none!important}
+body.am-show-page .am-native-main [data-testid^="episode-"] [data-encore-id="listRowDetails"] + div > div:last-child > :nth-child(n+3) {display:none!important}
+body.am-show-page .am-native-main [data-testid^="episode-"] > [data-encore-id="listRow"] > div:last-child > div > div:has(.main-playButton-PlayButton) {grid-row:4;grid-column:1/3;justify-self:stretch;align-self:stretch;z-index:1}
+body.am-show-page .am-native-main [data-testid^="episode-"] > [data-encore-id="listRow"] > div:last-child .main-playButton-PlayButton,body.am-show-page .am-native-main [data-testid^="episode-"] > [data-encore-id="listRow"] > div:last-child .main-playButton-PlayButton button {width:100%!important;height:28px!important;min-width:0!important;padding:0!important;border-radius:999px!important;background:none!important;box-shadow:none!important;transform:none!important}
+body.am-show-page .am-native-main [data-testid^="episode-"] > [data-encore-id="listRow"] > div:last-child .main-playButton-PlayButton button > span {justify-content:flex-start!important;padding-left:12px!important;background:none!important;color:var(--am-accent)!important;width:100%!important;height:100%!important;box-shadow:none!important;transform:none!important}
+body.am-show-page .am-native-main [data-testid^="episode-"] > [data-encore-id="listRow"] > div:last-child .main-playButton-PlayButton svg {width:11px!important;height:11px!important;fill:currentColor}
+body.am-show-page .am-native-main [data-testid^="episode-"] > [data-encore-id="listRow"] > div:last-child > div > div:not(:has(.main-playButton-PlayButton)) {grid-row:4;grid-column:4;display:flex!important;justify-content:flex-end;width:auto!important;z-index:1}
+body.am-show-page .am-native-main [data-testid^="episode-"] > [data-encore-id="listRow"] > div:last-child > div > div:not(:has(.main-playButton-PlayButton)) > button:not(:last-child) {display:none!important}
+body.am-show-page .am-native-main [data-testid^="episode-"] > [data-encore-id="listRow"] > div:last-child > div > div:not(:has(.main-playButton-PlayButton)) > button:last-child {height:28px!important;color:var(--am-accent)!important}
+body.am-episode-page.am-entity-playing .am-native-main [data-testid="action-bar-row"] button[data-encore-id="buttonPrimary"]::after {content:var(--am-t-pause,"Duraklat")}
+body.am-show-page .am-native-main [data-testid^="episode-"] [data-encore-id="listRowTitle"] a > span:empty {display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--am-accent)!important;vertical-align:1px}
+body.am-show-page .am-native-main [data-testid^="episode-"] > [data-encore-id="listRow"] {border-radius:10px}
+body.am-show-page .am-native-main [data-testid^="episode-"] > [data-encore-id="listRow"] > div[role="button"] {border-radius:10px}
+body.am-episode-page:not(.am-entity-playing) .am-native-main [data-testid="action-bar"]:has([role="progressbar"]) [data-testid="action-bar-row"] button[data-encore-id="buttonPrimary"]::after {content:var(--am-t-resume,"Devam Et")}
 /* What's New (#128): the reporter's reference (a frosted card: the cover on the left, "Album • 2026", the title in bold and
    a subtitle, a round "+" on the right), in a grid (theme.js sets body.am-feed on /content-feed, settings.feedStyle). The rows
    stay Spotify's and only change their layout. Its item wrappers give way (display:contents) so the "New" / "Earlier"

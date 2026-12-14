@@ -2119,7 +2119,7 @@ try {
 
   await check('player transport: laid out as Music\'s mini player (centres 23, 51, 83, 115, 143pt; play 36pt)', async () => {
     const boxes = await page.evaluate(() => { const p = document.querySelector('#am-player').getBoundingClientRect();
-      return [...document.querySelectorAll('#am-player .am-transport button')].map(b => { const r = b.getBoundingClientRect(); return [r.x - p.x + r.width / 2, r.width]; }); });
+      return [...document.querySelectorAll('#am-player .am-transport button')].filter(b => b.checkVisibility()).map(b => { const r = b.getBoundingClientRect(); return [r.x - p.x + r.width / 2, r.width]; }); });
     assert.deepEqual(boxes, [[23, 28], [51, 28], [83, 36], [115, 28], [143, 28]]);
   });
   await check('appearance: light swaps the colour tokens, the accent and the glass tone; no system choice (#74, #179)', async () => {
@@ -3390,6 +3390,52 @@ try {
       await page.waitForFunction(() => !document.querySelector('#am-nowplaying .am-np-bleed').srcObject);
       await page.evaluate(() => { Spicetify.Player.data.item.metadata['canvas.url'] = 'https://canvaz.scdn.co/upload/mock/video/nights.cnvs.mp4'; clearInterval(window.__canvasTimer); document.getElementById('mock-canvas').remove(); });
 
+      // Video podcasts: Spotify plays the episode's video in its hidden Now Playing view; the pane shows its frames in the
+      // cover's place at 16:9 (whatever the artwork option), Spicy's card (no lyrics, and it hides that video) stays out, and
+      // the artwork's click opens the video over the window (#am-video), Esc closes it.
+      await page.evaluate(() => {
+        window.__songItem = Spicetify.Player.data.item;
+        Spicetify.Player.data.item = { uri: 'spotify:episode:1', type: 'episode', mediaType: 'mixed', name: 'Episode', images: window.__songItem.images, metadata: { title: 'Episode', artist_name: 'Show', 'media.type': 'mixed' } };
+        const c = document.createElement('canvas'); c.width = 160; c.height = 90; const x = c.getContext('2d');
+        window.__videoTimer = setInterval(() => { x.fillStyle = `hsl(${Date.now() / 10 % 360} 70% 50%)`; x.fillRect(0, 0, 160, 90); }, 50);
+        const v = document.createElement('video'); v.id = 'mock-episode'; v.muted = true; v.srcObject = c.captureStream(20); v.play().catch(() => {});
+        const npv = document.querySelector('[data-testid="mock-npv"]'); npv.append(v);
+        npv.insertAdjacentHTML('beforeend', '<div id="SpicyLyricsNPVCard" class="Expanded"><div class="CardHeader"><button id="NPVCardMaximize"></button></div></div><button id="SpicyLyrics_PageButton"></button>');
+        window.__firePlayer('songchange');
+      });
+      await pick('npLyricsSource', 'Spicy Lyrics');
+      await page.waitForFunction(() => { const np = document.getElementById('am-nowplaying'); return np.classList.contains('am-np-video') && np.querySelector('.am-np-motion').srcObject instanceof MediaStream && !np.querySelector('.am-np-bleed').srcObject; }, null, { timeout: 10000 });
+      assert.ok(!(await page.evaluate(() => document.body.classList.contains('am-np-spicy'))), 'Spicy\'s card does not take a video podcast\'s pane');
+      const videoBox = await rect('#am-nowplaying .am-np-cover');
+      assert.ok(Math.abs(videoBox.width / (videoBox.bottom - videoBox.top) - 16 / 9) < .03, JSON.stringify(videoBox));
+      await page.click('#am-nowplaying .am-np-cover');
+      await page.waitForFunction(() => { const v = document.getElementById('am-video'); return !v.hidden && v.querySelector('video').srcObject instanceof MediaStream; }, null, { timeout: 10000 });
+      const videoView = await rect('#am-video');
+      assert.ok(videoView.width === 1440 && videoView.top === 0, JSON.stringify(videoView));
+      // The view names the episode and its show; its buttons fade once the pointer rests while it plays.
+      assert.deepEqual(await page.evaluate(() => ['.am-video-title', '.am-video-show'].map(s => document.querySelector('#am-video ' + s).textContent)), ['Episode', 'Show']);
+      await page.mouse.move(700, 400);
+      await page.waitForFunction(() => document.body.classList.contains('am-video-idle'), null, { timeout: 5000 });
+      await page.mouse.move(720, 420);
+      assert.ok(!(await page.evaluate(() => document.body.classList.contains('am-video-idle'))), 'a pointer move wakes the view');
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => document.getElementById('am-video').hidden && !document.querySelector('#am-video video').srcObject);
+      // An episode's lyrics are its transcript, with the speaker's name; the player trades shuffle/back/next/repeat for
+      // 15 s back, 30 s forward and the speed.
+      await page.waitForFunction(() => { const np = document.getElementById('am-nowplaying'); return np.classList.contains('am-np-transcript') && np.querySelector('.am-np-speaker')?.textContent === 'Speaker 1' && np.querySelectorAll('.am-np-lyrics .am-np-line').length === 2; });
+      await page.waitForFunction(() => document.body.classList.contains('am-episode'));
+      // (The pane may hold the player's controls here, so they are looked for anywhere; display, as the pane can be hidden.)
+      assert.deepEqual(await page.evaluate(() => ['.am-transport [data-am-button="shuffle"]', '.am-transport [data-am-button="next"]', '.am-transport .am-skip', 'button.am-speed'].map(s => getComputedStyle(document.querySelector(s)).display !== 'none')), [false, false, true, true]);
+      await page.evaluate(() => { window.__skipBy = []; document.querySelectorAll('.am-transport .am-skip').forEach(b => b.click()); });
+      assert.deepEqual(await page.evaluate(() => window.__skipBy), [-15000, 30000]);
+      await page.evaluate(() => document.querySelector('button.am-speed').click());
+      await page.click('#am-popover .am-popover-item:has-text("1,5×")');
+      await page.waitForFunction(() => window.__speed === 1.5 && document.querySelector('button.am-speed').textContent === '1,5×');
+      await page.evaluate(() => Spicetify.Platform.PlayerAPI.setSpeed(1));
+      await pick('npLyricsSource', 'Spotify');
+      await page.evaluate(() => { Spicetify.Player.data.item = window.__songItem; clearInterval(window.__videoTimer); ['mock-episode', 'SpicyLyricsNPVCard', 'SpicyLyrics_PageButton'].forEach(id => document.getElementById(id).remove()); window.__firePlayer('songchange'); });
+      await page.waitForFunction(() => !document.getElementById('am-nowplaying').classList.contains('am-np-video'));
+
       // Apple's motion artwork is H.264 (or HEVC): offered only where the browser plays it (Spotify's Chromium does not).
       const h264 = await page.evaluate(() => !!document.createElement('video').canPlayType('video/mp4; codecs="avc1.64001f"'));
       const appleItems = await page.evaluate(() => {
@@ -3425,6 +3471,21 @@ try {
     await page.waitForFunction(() => document.getElementById('am-nowplaying').hidden && !document.body.classList.contains('am-np-only'), null, { timeout: 3000 }).catch(() => {});
     assert.ok(await page.evaluate(() => document.getElementById('am-nowplaying').hidden && !document.body.classList.contains('am-np-only')));
     assert.equal(await page.getAttribute('#am-lyrics-toggle', 'aria-label'), 'Spicy Lyrics sözlerini aç / kapat', 'off again: the lyrics button drives Spicy Lyrics');
+  });
+
+  await check('podcast pages: Apple Podcasts\' layout, a Latest Episode pill on a show, Spotify\'s with podcastStyle', async () => {
+    const settings = settingsOf(page);
+    await page.evaluate(() => { document.querySelector('.am-native-main .main-view-container__scroll-node-child, .am-native-main').insertAdjacentHTML('afterbegin', '<div id="mock-show-bar" data-testid="action-bar-row"><button data-encore-id="buttonSecondary">Follow</button></div>'); window.__playedUri = null; Spicetify.Platform.History.push('/show/abc'); });
+    await page.waitForFunction(() => document.querySelector('#mock-show-bar > .am-podcast-play:first-child')?.textContent === 'Son Bölüm' && document.body.matches('.am-podcast-page.am-show-page:not(.am-episode-page)'));
+    await page.evaluate(() => document.querySelector('#mock-show-bar .am-podcast-play').click());
+    assert.equal(await page.evaluate(() => window.__playedUri), 'spotify:episode:latest');
+    await settings.pick('podcastStyle', 'Spotify');
+    assert.deepEqual(await page.evaluate(() => [document.body.matches('.am-podcast-page, .am-show-page'), !!document.querySelector('.am-podcast-play')]), [false, false]);
+    await settings.pick('podcastStyle', 'Apple Podcasts');
+    await page.evaluate(() => Spicetify.Platform.History.push('/episode/1'));
+    await page.waitForFunction(() => document.body.matches('.am-podcast-page.am-episode-page:not(.am-show-page)') && !document.querySelector('.am-podcast-play'));
+    await page.evaluate(() => { Spicetify.Platform.History.push('/'); document.getElementById('mock-show-bar').remove(); });
+    await page.waitForFunction(() => !document.body.classList.contains('am-podcast-page'));
   });
 
   await check('the search field\'s live results draw over the Now Playing pane, which stays over the page (#181)', async () => {
