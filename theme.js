@@ -220,6 +220,7 @@
   // Playlist and album pages label Spotify's play button in CSS (user.css), which reads these.
   document.documentElement.style.setProperty('--am-t-play',JSON.stringify(T('Çal','Play')));
   document.documentElement.style.setProperty('--am-t-pause',JSON.stringify(T('Duraklat','Pause')));
+  document.documentElement.style.setProperty('--am-t-resume',JSON.stringify(T('Devam Et','Resume')));
   // Spotify's Edit details labels its close button Cancel (#232).
   document.documentElement.style.setProperty('--am-t-explicit',JSON.stringify(T('Müstehcen','Explicit')));
   document.documentElement.style.setProperty('--am-t-cancel',JSON.stringify(T('Vazgeç','Cancel')));
@@ -1551,6 +1552,22 @@
   const next=button(T('Sonraki parça','Next'),'next',safe(()=>S.Player.next()));
   const repeat=button(T('Yinele','Repeat'),'repeat',safe(()=>S.Player.toggleRepeat()),'am-dim');controls.append(shuffle,back,play,next,repeat);
   playerButton(shuffle,'shuffle');playerButton(back,'previous',T('Önceki','Previous'));playerButton(next,'next',T('Sonraki','Next'));playerButton(repeat,'repeat');play.dataset.amLocked='play';
+  // Podcasts, as Apple Podcasts' player: back 15 and forward 30 seconds in place of previous and next, no shuffle or
+  // repeat, and the playback speed beside the other buttons (Spotify's steps). syncPlayer marks an episode (am-episode).
+  // The number sits in the middle of the arrow's circle (centre 12, 12.5).
+  const skipNumber=(x,n)=>`<text x="${x}" y="14.9" font-size="6.6" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none" style="font-family:var(--am-ui-font,inherit)">${n}</text>`;
+  icons.back15='<path d="M4.6 9.4A8 8 0 1 1 4 13"/><path d="M4.6 4.9v4.5h4.5"/>'+skipNumber(12,15);
+  icons.forward30='<path d="M19.4 9.4A8 8 0 1 0 20 13"/><path d="M19.4 4.9v4.5h-4.5"/>'+skipNumber(12,30);
+  const skipBack=button(T('15 saniye geri','Back 15 Seconds'),'back15',safe(()=>S.Player.skipBack(15000)),'am-skip');
+  const skipForward=button(T('30 saniye ileri','Forward 30 Seconds'),'forward30',safe(()=>S.Player.skipForward(30000)),'am-skip');
+  back.after(skipBack);next.before(skipForward);
+  // Spotify keeps the speed in tenths (1.25 becomes 1.3) and as a float (1.2000000476…): it is rounded for the label.
+  const speeds=[.5,.8,.9,1,1.1,1.2,1.3,1.5,1.7,2,2.5,3],speedText=v=>String(Math.round(v*10)/10).replace('.',T(',','.'))+'×';
+  const playbackSpeed=()=>S.Platform?.PlayerAPI?._state?.speed||S.Player.origin?._state?.speed||1;
+  const speedButton=el('button','am-speed',speedText(1));speedButton.type='button';speedButton.dataset.amPopup='';
+  speedButton.setAttribute('aria-label',T('Çalma hızı','Playback Speed'));speedButton.title=speedButton.getAttribute('aria-label');speedButton.setAttribute('aria-haspopup','menu');
+  speedButton.addEventListener('click',()=>togglePopover(speedButton,()=>speeds.map(v=>({label:speedText(v),checked:Math.abs(playbackSpeed()-v)<.05,
+    action:safe(()=>{const result=S.Platform.PlayerAPI.setSpeed(v);speedButton.textContent=speedText(v);return result;})}))));
   // The centre "LCD" follows Apple Music: artwork, title, a marquee subtitle
   // and a hairline scrubber that is always clickable and thickens on hover.
   const track=el('div','am-player-track');player.append(track);
@@ -1672,7 +1689,7 @@
     if(native)native.click();
     else notify(T('Çalma sırası bu Spotify sürümünde kullanılamıyor.','The queue is not available in this version of Spotify.'));
   });
-  extras.append(popupLyricsButton,lyricsButton,connectButton,playerButton(queueButton,'queue'));
+  extras.append(speedButton,popupLyricsButton,lyricsButton,connectButton,playerButton(queueButton,'queue'));
   // Volume follows Apple Music: resting on the speaker opens a capsule with a thick level bar over the
   // lyrics and queue buttons; the speaker mutes and brings back the previous level.
   const volumeWrap=el('div','am-volume-wrap'),volumeCapsule=el('div','am-volume-capsule');
@@ -1803,7 +1820,7 @@
   // below 1 opacity is its children's backdrop root, which would blank the three-layer glass while it fades.
   // Spotify draws its playing equaliser as a green GIF, out of reach of the colour variables; #am-accent-fill keeps
   // its shape (and animation) and fills it with the accent (user.css sets the flood colour).
-  glass.innerHTML=glassFilter('am-glass-chevron',glassStates.arrow)+glassFilter('am-glass-arrow',glassStates.arrow)+glassFilter('am-glass-toast',glassStates.focused)+glassFilter('am-glass-toast-1',glassStates.focused)+glassFilter('am-glass-toast-2',glassStates.focused)
+  glass.innerHTML=glassFilter('am-glass-chevron',glassStates.arrow)+glassFilter('am-glass-arrow',glassStates.arrow)+glassFilter('am-glass-video',glassStates.focused)+glassFilter('am-glass-video-big',glassStates.focused)+glassFilter('am-glass-toast',glassStates.focused)+glassFilter('am-glass-toast-1',glassStates.focused)+glassFilter('am-glass-toast-2',glassStates.focused)
     +`<filter id="am-glow-cap" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" ${glowCap}/><feFuncG type="table" ${glowCap}/><feFuncB type="table" ${glowCap}/></feComponentTransfer></filter>`
     +`<filter id="am-glow-cap-light" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" ${glowCapLight}/><feFuncG type="table" ${glowCapLight}/><feFuncB type="table" ${glowCapLight}/></feComponentTransfer></filter>`
     +'<filter id="am-accent-fill" color-interpolation-filters="sRGB"><feFlood/><feComposite in2="SourceAlpha" operator="in"/></filter>'
@@ -1856,6 +1873,8 @@
   const arrowProbe=el('div','am-chevron-probe');document.body.append(arrowProbe);glassLens('am-glass-chevron',arrowProbe,glassStates.arrow);
   // The artist and search shelves' arrows are circles, so theirs is drawn apart.
   const roundProbe=el('div','am-chevron-probe am-arrow-probe');document.body.append(roundProbe);glassLens('am-glass-arrow',roundProbe,glassStates.arrow);
+  // The video view's round buttons (#am-video) are the player's glass: one lens for the 36px ones, one for the centre play.
+  for(const [id,cls] of [['am-glass-video','am-video-probe'],['am-glass-video-big','am-video-probe am-video-probe-big']]){const probe=el('div','am-chevron-probe '+cls);document.body.append(probe);glassLens(id,probe,glassStates.focused);}
   // Menus (ours and Spotify's): macOS 27's NSMenu, fitted over 45° stripes (research/menus/REPORT.md §9-11). The page
   // blurs (6.8pt) and bends near the rim: the edge shows the page ~29pt inward at 3pt from it, nothing moves past 18pt,
   // and the bend turns over the last 40pt before each corner (fitted; a bend square to the edge missed twice as much).
@@ -2981,8 +3000,8 @@
   }
   // Playlist and album pages label Spotify's play button Play/Pause in CSS; this says whether that page is the one playing.
   function syncEntityPlaying() {
-    const [,kind,id]=/^\/(playlist|album)\/([A-Za-z0-9]+)/.exec(routePath())||[];
-    const playing=!!kind&&S.Player.data?.context?.uri===`spotify:${kind}:${id}`&&!!isPlaying();
+    const [,kind,id]=/^\/(playlist|album|episode)\/([A-Za-z0-9]+)/.exec(routePath())||[];
+    const playing=!!kind&&(kind==='episode'?S.Player.data?.item?.uri:S.Player.data?.context?.uri)===`spotify:${kind}:${id}`&&!!isPlaying();
     document.body.classList.toggle('am-entity-playing',playing);
   }
   let previousTrack='',previousPlaying=null;
@@ -2999,6 +3018,8 @@
     star.classList.toggle('am-active',liked);setAttributeIfChanged(star,'aria-pressed',String(liked));
     setAttributeIfChanged(star,'title',liked?T('Beğenilen Şarkılar\'dan çıkar','Remove from Liked Songs'):T('Beğenilen Şarkılar\'a ekle','Add to Liked Songs'));
     const item=S.Player.data?.item,meta=item?.metadata||{};
+    const episode=/^spotify:(episode|chapter):/.test(item?.uri||'');if(document.body.classList.contains('am-episode')!==episode)document.body.classList.toggle('am-episode',episode);
+    if(episode){const speed=speedText(playbackSpeed());if(speedButton.textContent!==speed)speedButton.textContent=speed;}
     const trackTitle=item?.name||meta.title||'',trackArtist=meta.artist_name||item?.artists?.map(a=>a.name).join(', ')||'';
     const album=item?.album?.name||meta.album_title||'';
     const key=[item?.uri,trackTitle,trackArtist,album,settings.lcdLinks].join('\n');
@@ -3090,7 +3111,7 @@
   const npOpenFor=mode=>mode==='only'||mode==='beside';
   // Not for a video podcast: Spicy has no lyrics for one, and its expanded card hides Spotify's video under it.
   const npSpicyWanted=mode=>npOpenFor(mode)&&!npOnSpicyPage()&&!npFullOn&&settings.npLyricsSource==='spicy'&&(settings.npLyricsPlace==='below'||settings.npBg==='plain')
-    &&!document.body.classList.contains('am-panel-open')&&!npQueueOn&&!isVideoEpisode(S.Player.data?.item)&&!!npSpicyCard();
+    &&!document.body.classList.contains('am-panel-open')&&!npQueueOn&&!/^spotify:(episode|chapter):/.test(S.Player.data?.item?.uri||'')&&!!npSpicyCard();
   function npSpicyFill() {
     const card=npSpicyCard(),right=card?.closest('.am-native-right');if(!card)return;
     for(let n=card.closest('aside');n&&n!==right;n=n.parentElement)if(!n.hasAttribute('data-am-np-fill'))n.setAttribute('data-am-np-fill','');
@@ -3269,8 +3290,8 @@
   for(const [b,id] of [[shuffle,'shuffle'],[back,'previous'],[next,'next'],[repeat,'repeat'],[star,'love'],[more,'more'],[popupLyricsButton,'popup-lyrics'],[lyricsButton,'lyrics'],[connectButton,'connect'],[queueButton,'queue'],[volumeWrap,'volume']])b.dataset.amButton??=id;
   // 'only' mode moves the player's own controls in, and back out of it.
   function npMove(only) {
-    if(only&&scrub.parentElement!==npControls){npControls.append(scrub,controls,volumeWrap);npActions.append(connectButton,queueButton);}
-    else if(!only&&scrub.parentElement===npControls){track.append(scrub);player.insertBefore(controls,track);extras.append(connectButton,queueButton,volumeWrap);}
+    if(only&&scrub.parentElement!==npControls){npControls.append(scrub,controls,volumeWrap);npActions.append(speedButton,connectButton,queueButton);}
+    else if(!only&&scrub.parentElement===npControls){track.append(scrub);player.insertBefore(controls,track);extras.prepend(speedButton);extras.append(connectButton,queueButton,volumeWrap);}
   }
   // A pane sliding out counts as hidden: nothing new is loaded while it goes.
   const npVisible=()=>!np.hidden&&!document.hidden&&!npLeaveTimer;
@@ -3417,21 +3438,49 @@
     if(native!==videoFrom||src!==videoFromSrc){videoFrom=native;videoFromSrc=src;videoOut=native.captureStream();}
     return videoOut;
   }
+  // The view, as Apple Podcasts plays a video: the title at the top, close, picture in picture and full screen in glass,
+  // all of which (and the pointer, and the floating player) fade once the pointer rests (am-video-idle). A click plays or
+  // pauses, a double click goes full screen; paused, a play button rests in the middle.
   const videoView=el('div','');videoView.id='am-video';videoView.hidden=true;videoView.setAttribute('role','dialog');videoView.setAttribute('aria-label',T('Video','Video'));
   const videoPoster=el('img',''),videoPlayer=el('video','');videoPoster.alt='';videoPoster.decoding='async';videoPoster.addEventListener('error',()=>videoPoster.removeAttribute('src'));
-  videoPlayer.muted=true;videoPlayer.playsInline=true;videoPlayer.disablePictureInPicture=true;videoPlayer.setAttribute('aria-hidden','true');
+  videoPlayer.muted=true;videoPlayer.playsInline=true;videoPlayer.setAttribute('aria-hidden','true');
   videoPlayer.addEventListener('playing',()=>videoView.classList.add('am-video-playing'));
   const videoClose=button(T('Kapat','Close'),'close',()=>videoOpen(false),'am-video-close');
+  const videoMeta=el('div','am-video-meta'),videoTitle=el('div','am-video-title'),videoShow=el('div','am-video-show');videoMeta.append(videoTitle,videoShow);
   // The window's own full screen, so the floating player stays over the video.
   const videoFull=button(T('Tam ekran','Full Screen'),'expand',()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else document.documentElement.requestFullscreen?.().catch(()=>{});},'am-video-full');
-  videoView.append(videoPoster,videoPlayer,videoClose,videoFull);document.body.append(videoView);
-  videoView.addEventListener('dblclick',event=>{if(event.target===videoPlayer||event.target===videoPoster)videoFull.click();});
+  icons.pip='<rect x="3" y="5" width="18" height="14" rx="2.5"/><rect x="12" y="11.5" width="6.5" height="5" rx="1.2" fill="currentColor" stroke="none"/>';
+  const videoPip=button(T('Resim içinde resim','Picture in Picture'),'pip',()=>{if(document.pictureInPictureElement)document.exitPictureInPicture().catch(()=>{});else videoPlayer.requestPictureInPicture?.().catch(()=>{});},'am-video-pip');
+  videoPip.hidden=!document.pictureInPictureEnabled;
+  const videoBig=button(T('Çal','Play'),'play',()=>{S.Player.play?.();videoView.classList.remove('am-video-paused');},'am-video-big');
+  const videoTools=el('div','am-video-tools');videoTools.append(videoPip,videoFull);
+  videoView.append(videoPoster,videoPlayer,videoBig,videoClose,videoMeta,videoTools);document.body.append(videoView);
+  let videoClickTimer=0,videoIdleTimer=0;
+  videoView.addEventListener('click',event=>{
+    if(event.target!==videoPlayer&&event.target!==videoPoster)return;
+    clearTimeout(videoClickTimer);videoClickTimer=setTimeout(()=>{const was=isPlaying();try{S.Player.togglePlay();}catch{}videoView.classList.toggle('am-video-paused',was);},220);
+  });
+  videoView.addEventListener('dblclick',event=>{if(event.target===videoPlayer||event.target===videoPoster){clearTimeout(videoClickTimer);videoFull.click();}});
+  function videoWake() {
+    clearTimeout(videoIdleTimer);document.body.classList.remove('am-video-idle');
+    if(!videoView.hidden)videoIdleTimer=setTimeout(()=>{if(!videoView.hidden&&!document.getElementById('am-player')?.matches(':hover'))document.body.classList.add('am-video-idle');},2600);
+  }
+  for(const type of ['pointermove','pointerdown','keydown'])document.addEventListener(type,()=>{if(!videoView.hidden)videoWake();},{passive:true});
+  // Picture in picture outlives the view: the stream stays while the window floats, and its play/pause button drives
+  // Spotify's playback (the element itself only shows frames).
+  let videoSelf=false;
+  const videoInPip=()=>document.pictureInPictureElement===videoPlayer;
+  for(const type of ['play','pause'])videoPlayer.addEventListener(type,()=>{if(videoSelf||!videoInPip())return;if(type==='pause'&&isPlaying())S.Player.pause?.();else if(type==='play'&&!isPlaying())S.Player.play?.();});
+  videoPlayer.addEventListener('leavepictureinpicture',()=>{if(videoView.hidden)videoRelease();});
+  const videoMedia=(play)=>{videoSelf=true;try{if(play){if(videoPlayer.paused)videoPlayer.play().catch(()=>{});}else if(!videoPlayer.paused)videoPlayer.pause();}finally{queueMicrotask(()=>videoSelf=false);}};
   let videoShown=null;
+  function videoRelease(){videoMedia(false);videoPlayer.srcObject=null;videoShown=null;videoView.classList.remove('am-video-playing');}
   function videoOpen(on) {
     if(on===!videoView.hidden)return;
     videoView.hidden=!on;document.body.classList.toggle('am-video-open',on);
-    if(on){videoShown=null;videoSync();videoClose.focus({preventScroll:true});return;}
-    videoPlayer.pause();videoPlayer.srcObject=null;videoShown=null;videoView.classList.remove('am-video-playing');
+    if(on){if(!videoInPip())videoShown=null;videoSync();videoWake();videoClose.focus({preventScroll:true});return;}
+    clearTimeout(videoIdleTimer);document.body.classList.remove('am-video-idle');
+    if(!videoInPip())videoRelease();
     if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   }
   // The artwork's click: true when it opened or closed the video (a video podcast whose video Spotify is playing).
@@ -3440,18 +3489,25 @@
     if(!nativeVideo())return false;
     videoOpen(true);return true;
   }
-  // Every player tick: a song or an audio-only episode closes it; a new element of Spotify's is followed.
+  // Every player tick (and on Spotify's own song and play/pause events, which still come while the window is hidden
+  // with a picture in picture): a song or an audio-only episode closes it; a new element of Spotify's is followed.
   function videoSync() {
-    if(videoView.hidden)return;
-    const item=S.Player.data?.item;if(!isVideoEpisode(item)){videoOpen(false);return;}
-    const images=item?.images?.length?item.images:item?.album?.images||[],poster=spotifyImage((images.find(i=>i.label==='xlarge')||images.find(i=>i.label==='large')||images[0])?.url||item?.metadata?.image_xlarge_url||item?.metadata?.image_url||'');
+    const pip=videoInPip();if(videoView.hidden&&!pip)return;
+    const item=S.Player.data?.item;if(!isVideoEpisode(item)){if(pip)document.exitPictureInPicture().catch(()=>{});videoOpen(false);videoRelease();return;}
+    const meta=item?.metadata||{},show=meta.artist_name||item?.show?.name||item?.artists?.map(a=>a.name).join(', ')||'';
+    if(videoTitle.textContent!==(item?.name||meta.title||''))videoTitle.textContent=item?.name||meta.title||'';if(videoShow.textContent!==show)videoShow.textContent=show;
+    const images=item?.images?.length?item.images:item?.album?.images||[],poster=spotifyImage((images.find(i=>i.label==='xlarge')||images.find(i=>i.label==='large')||images[0])?.url||meta.image_xlarge_url||meta.image_url||'');
     if(!poster)videoPoster.removeAttribute('src');else if(videoPoster.getAttribute('src')!==poster)videoPoster.src=poster;
     const native=nativeVideo();let stream=null;try{stream=native?videoStream(native):null;}catch{}
-    if(stream!==videoShown){videoShown=stream;videoView.classList.remove('am-video-playing');videoPlayer.srcObject=stream;}
-    if(stream&&!document.hidden){if(videoPlayer.paused)videoPlayer.play().catch(()=>{});}else if(!videoPlayer.paused)videoPlayer.pause();
+    if(stream!==videoShown&&(stream||!pip)){videoShown=stream;videoView.classList.remove('am-video-playing');videoPlayer.srcObject=stream;}
+    const playing=isPlaying();if(videoView.classList.contains('am-video-paused')===playing)videoView.classList.toggle('am-video-paused',!playing);
+    // In a picture in picture the element follows Spotify (its button then shows the right state); in the view it keeps
+    // the last frame up while paused, as the stream just stops.
+    videoMedia(!!videoShown&&(pip?playing:!document.hidden));
   }
   document.addEventListener('keydown',event=>{if(!videoView.hidden&&event.key==='Escape'&&!document.fullscreenElement&&!popover.contains(event.target)){event.preventDefault();videoOpen(false);}});
   document.addEventListener('visibilitychange',videoSync);
+  for(const type of ['songchange','onplaypause'])S.Player.addEventListener?.(type,()=>setTimeout(videoSync,type==='songchange'?1200:0));
   // Apple's motion artwork: m8tec's index names the album's HLS master; its H.264 variant nearest the pane's size points
   // (EXT-X-MAP) at one fragmented MP4 that a plain <video> plays. Results, misses included (for a day), are kept.
   async function hlsVideo(master,size) {
@@ -3490,8 +3546,27 @@
   for(const type of ['wheel','pointerdown','keydown'])npLyricsBox.addEventListener(type,()=>{npUserScroll=performance.now();},{passive:true});
   // Back to the line being sung, at once; flash marks where the lyrics are.
   function npJumpLyrics() { npUserScroll=-Infinity;npLyricJump=true;npLyricIndex=-2;npSyncLyric(); }
+  // An episode's are its transcript, synced to the sentence (Spotify's read-along, with the speakers' names), else its
+  // description as plain text; Spicy Lyrics has neither.
+  async function fetchTranscript(uri,id) {
+    try{
+      const lines=[];let speaker='';
+      for(const part of (await S.CosmosAsync.get(`https://spclient.wg.spotify.com/transcript-read-along/v2/episode/${id}?format=json`))?.section||[]){
+        if(part.title?.title){speaker=part.title.title;continue;}
+        const sentence=part.text?.sentence||part.fallback?.sentence;if(!sentence?.text)continue;
+        lines.push({t:Number(sentence.startMs??part.startMs)||0,text:sentence.text.trim(),speaker});speaker='';
+      }
+      if(lines.length)return {synced:true,transcript:true,lines};
+    }catch{}
+    try{
+      const meta=await S.Platform?.ShowAPI?.getEpisodeOrChapter?.(uri),text=(meta?.description||'').trim();
+      if(text)return {synced:false,transcript:true,lines:text.split(/\n+/).map(line=>({t:0,text:line.trim()})).filter(line=>line.text)};
+    }catch{}
+    return null;
+  }
   async function fetchLyrics(uri) {
-    const [,type,id]=uri.split(':');if(type!=='track'||!S.CosmosAsync?.get)return null;
+    const [,type,id]=uri.split(':');if(type==='episode'&&S.CosmosAsync?.get)return fetchTranscript(uri,id);
+    if(type!=='track'||!S.CosmosAsync?.get)return null;
     try{
       const lyrics=(await S.CosmosAsync.get(`https://spclient.wg.spotify.com/color-lyrics/v2/track/${id}?format=json&vocalRemoval=false&market=from_token`))?.lyrics;
       if(!lyrics?.lines?.length)return null;
@@ -3506,14 +3581,15 @@
     if(uri!==npLyricUri)return;
     npLyrics=npLyricCache.get(uri);if(!npLyrics?.synced)requestAnimationFrame(()=>{npLyricsBox.scrollTop=0;});
     np.classList.toggle('am-np-nolyrics',!npLyrics);
-    if(!npLyrics){npLyricsBox.replaceChildren(el('div','am-np-lyrics-note',T('Bu şarkının sözleri yok.','Lyrics aren\'t available for this song.')));return;}
+    const episode=/^spotify:(episode|chapter):/.test(uri);np.classList.toggle('am-np-transcript',!!npLyrics?.transcript);
+    if(!npLyrics){npLyricsBox.replaceChildren(el('div','am-np-lyrics-note',episode?T('Bu bölümün transkripti yok.','No transcript for this episode.'):T('Bu şarkının sözleri yok.','Lyrics aren\'t available for this song.')));return;}
     npLyricsBox.classList.toggle('am-np-unsynced',!npLyrics.synced);
-    const nodes=npLyrics.lines.map(line=>{
+    const nodes=npLyrics.lines.flatMap(line=>{
       const node=el(npLyrics.synced?'button':'div','am-np-line',line.text||'♪');line.node=node;
       if(npLyrics.synced){node.type='button';node.addEventListener('click',()=>{try{S.Player.seek(line.t);npUserScroll=-Infinity;npLyricJump=true;setTimeout(npSyncLyric,250);}catch{}});}
-      return node;
+      return line.speaker?[el('div','am-np-speaker',line.speaker),node]:[node];
     });
-    const credit=npLyrics.provider?[el('div','am-np-lyrics-credit',T('Sözler: ','Lyrics provided by ')+npLyrics.provider)]:[];
+    const credit=npLyrics.transcript&&npLyrics.synced?[el('div','am-np-lyrics-credit',T('Otomatik oluşturulmuş transkript','Auto-generated transcript'))]:npLyrics.provider?[el('div','am-np-lyrics-credit',T('Sözler: ','Lyrics provided by ')+npLyrics.provider)]:[];
     npLyricsBox.replaceChildren(...nodes,...credit);npSyncLyric();
   }
   function npSyncLyric() {
@@ -3798,7 +3874,7 @@
     mixCover(url).then(cover=>{if(cover&&slot.dataset.amMixSrc===url)drawMix(slot,cover);});
   }
   function syncHeaderColor() {
-    const image=photoPage?null:main?.querySelector('.before-scroll-node [data-testid="background-image"]'),url=spotifyImage(/url\("?([^")]+)"?\)/.exec(image?.style.backgroundImage||'')?.[1]||'');
+    const image=photoPage||document.body.classList.contains('am-podcast-page')?null:main?.querySelector('.before-scroll-node [data-testid="background-image"]'),url=spotifyImage(/url\("?([^")]+)"?\)/.exec(image?.style.backgroundImage||'')?.[1]||'');
     if(url===headerImage)return;headerImage=url;
     if(!url){document.body.classList.remove('am-image-header');return;}
     const known=headerColors.get(url);
@@ -3825,6 +3901,33 @@
     }
     syncPhotoArt();syncHeaderColor();
   }
+  // Podcast pages as Apple Podcasts draws them (podcastStyle, body.am-podcast-page with .am-show-page / .am-episode-page):
+  // no colour wash from the artwork (Spotify's dark red under dark text, unreadable in light mode), pills for Play and
+  // Follow, episode rows as Podcasts lists them (user.css). A show gets "Latest Episode" (or "Resume" when it was begun),
+  // from ShowAPI's newest item, as the page's own list can be sorted oldest first.
+  let podcastTimer=0,podcastShow='',podcastLatest=null;
+  const podcastPlay=el('button','am-podcast-play');podcastPlay.type='button';
+  podcastPlay.addEventListener('click',safe(()=>{if(podcastLatest)S.Player.playUri(podcastLatest.uri);}));
+  function podcastLabel(){const resume=podcastLatest?.playedState?.state==='IN_PROGRESS';podcastPlay.innerHTML=svg('play')+`<span>${resume?T('Devam Et','Resume'):T('Son Bölüm','Latest Episode')}</span>`;}
+  function syncPodcastPage(tries=0) {
+    clearTimeout(podcastTimer);
+    const [,kind,id]=/^\/(show|episode)\/([A-Za-z0-9]+)/.exec(routePath())||[],on=!!kind&&settings.podcastStyle==='apple',body=document.body.classList;
+    const was=body.contains('am-podcast-page');
+    body.toggle('am-podcast-page',on);body.toggle('am-show-page',on&&kind==='show');body.toggle('am-episode-page',on&&kind==='episode');
+    if(was!==on){headerImage=null;syncHeaderColor();}
+    if(!on||kind!=='show'){podcastPlay.remove();return;}
+    const uri='spotify:show:'+id;
+    if(podcastShow!==uri){podcastShow=uri;podcastLatest=null;podcastPlay.hidden=true;
+      S.Platform?.ShowAPI?.getContents?.(uri,{limit:1,offset:0}).then(r=>{if(podcastShow!==uri)return;podcastLatest=r?.items?.find(i=>i?.uri)||null;podcastLabel();podcastPlay.hidden=!podcastLatest;}).catch(()=>{});}
+    // The action bar renders after the route changes; it is waited for a few seconds at most, and again when React redraws it.
+    const row=main?.querySelector('[data-testid="action-bar-row"]');
+    if(!row){if(tries<30)podcastTimer=setTimeout(()=>syncPodcastPage(tries+1),150);return;}
+    if(podcastPlay.parentElement!==row)row.prepend(podcastPlay);
+    else if(tries<30)podcastTimer=setTimeout(()=>syncPodcastPage(tries+1),300);
+  }
+  defineSetting({key:'podcastStyle',group:'pages',label:T('Podcast’ler','Podcasts'),type:'choice',default:'apple',style:'segmented',which:true,
+    options:[['apple','Apple Podcasts'],['spotify','Spotify']],note:T('Program ve bölüm sayfaları.','Show and episode pages.'),apply:()=>syncPodcastPage()});
+  H.listen(()=>syncPodcastPage());
   // Header image sources give maxWidth instead of width.
   const bySize=visual=>[...(visual?.sources||[])].sort((a,b)=>(a.width||a.maxWidth||0)-(b.width||b.maxWidth||0));
   const smallImage=visual=>spotifyImage(bySize(visual)[0]?.url||'');
