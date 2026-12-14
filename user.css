@@ -1684,6 +1684,9 @@ body.am-light :is(#am-artist,#am-search) .am-shelf-arrow {color:#272727}
 :is(#am-artist,#am-search) .am-card-open {display:flex;flex-direction:column;gap:2px;width:100%;min-width:0}
 .am-card-art {display:block;aspect-ratio:1;margin-bottom:6px;border-radius:8px;overflow:hidden;background:rgb(var(--am-ink)/.078);box-shadow:0 0 0 1px rgb(var(--am-ink)/.071) inset}
 .am-card-art img {display:block;width:100%;height:100%;object-fit:cover}
+/* An <img> with no source (an artist without a photo, artwork released off screen) draws Chromium's grey broken-image
+   frame; clipped to a circle, only its four tangent points show, as bright dots on the top, bottom and sides. */
+:is(#am-library,#am-artist,#am-search,#am-nowplaying,#am-player,#am-sidebar) img:not([src]) {visibility:hidden}
 /* Hover as on Apple Music: the artwork dims a little and a round glass play (bottom left) and "…" (bottom right) appear. */
 :is(#am-artist :is(.am-card,.am-latest-cover),#am-search .am-card):is(:hover,:focus-within) img {filter:brightness(.92)}
 /* The buttons fade, not their box: an ancestor below opacity 1 is the buttons' backdrop root, so their blur saw nothing
