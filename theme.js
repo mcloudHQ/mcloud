@@ -1927,12 +1927,12 @@
     const sync=()=>{
       const fresh=spotifyText('web-player.aligned-curation.contextmenu.new-playlist');
       for(const slot of slots)if(slot.node&&!slot.node.isConnected){slot.watch.unobserve(slot.node);slot.node=null;}
-      for(const tip of document.querySelectorAll('body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]')){if(!watched.has(tip)){watched.add(tip);tips.observe(tip,{childList:true,subtree:true});}
+      for(const tip of document.querySelectorAll('body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]')){if(!watched.has(tip)){watched.add(tip);tips.observe(tip,{childList:true,subtree:true});}
         // Spotify puts a closed submenu (Add to playlist) back when it opens again, still marked with a slot another
         // menu took meanwhile: its glass then drew that menu's map. A root is attached whenever its slot is not its own.
         // Spotify 1.3.10's Encore menus: the list is a div, and a submenu opens in a popover inside the parent's root,
         // which is its box and takes the glass.
-        for(const menu of tip.querySelectorAll('ul[role="menu"],[data-encore-id="menu"][role="menu"]')){const root=menu.closest('[data-encore-id="popover"],[data-tippy-root]');menu.dataset.amGlassList='';if(slots[root.dataset.amGlass]?.node!==root)attach(root);}
+        for(const menu of tip.querySelectorAll('ul[role="menu"],[data-encore-id="menu"][role="menu"]')){const root=menu.closest('[data-encore-id="popover"],[data-tippy-root],[data-am-menu]');if(!root)continue;menu.dataset.amGlassList='';if(slots[root.dataset.amGlass]?.node!==root)attach(root);}
         // Add to playlist: a folder's submenu (a list two levels down) starts with Spotify's "New playlist" and a
         // separator, so hovering a folder on the way to a playlist offered to make one. Music offers New Playlist once,
         // at the top of Add to Playlist (#202): both go (user.css), and a folder with nothing else opens nothing.
@@ -1998,7 +1998,33 @@
     }
     const featherQueue=new Set();let featherFrame=0;
     function featherSoon(list) { if(!list||list.nodeType!==1)return;featherQueue.add(list);featherFrame||=requestAnimationFrame(()=>{featherFrame=0;for(const l of featherQueue)if(l.isConnected)feather(l);featherQueue.clear();}); }
-    const tips=new MutationObserver(sync);tips.observe(document.body,{childList:true});
+    // Spotify's menus by role, wherever an update mounts them (2026-12: a build put them out of body > [data-tippy-root],
+    // and every right-click menu and its submenus fell back to Spotify's flat grey box). A role="menu" outside the
+    // theme's own UI gets its root marked data-am-menu, which user.css and sync treat as a [data-tippy-root]: the
+    // nearest known popper root (tippy, Encore's popover, the popover attribute, Radix), else the nearest positioned
+    // box (popper wrappers are fixed or absolute; a list in the page's flow is no menu to restyle). A menu inside a
+    // root already marked is left to sync, which watches the root's subtree. Lookups only when a menu can open:
+    // after a right-click, a click, a key, or a pointer over a row with a submenu, for a few frames as menus mount
+    // late; never a subtree observer on the whole page.
+    const menuRoot='[data-tippy-root],[data-encore-id="popover"],[popover],[data-radix-popper-content-wrapper]';
+    const loose=new WeakSet();
+    const adopt=()=>{
+      let found=false;
+      for(const menu of document.querySelectorAll('[role="menu"]:not([data-am-glass-list])')){
+        if(loose.has(menu)||menu.closest('[data-am-menu],.am-popover,[id^="am-"]'))continue;
+        let root=menu.closest(menuRoot);
+        if(root?.matches('body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]'))continue;
+        if(!root)for(let n=menu;n&&n!==document.body;n=n.parentElement)if(/^(fixed|absolute)$/.test(getComputedStyle(n).position)){root=n;break;}
+        if(!root||root===document.body){loose.add(menu);continue;}
+        root.setAttribute('data-am-menu','');watch(root);found=true;
+      }
+      return found;
+    };
+    let adoptRuns=0;
+    const adoptSoon=()=>{const start=!adoptRuns;adoptRuns=8;if(!start)return;const step=()=>{if(adopt())sync();if(--adoptRuns>0)requestAnimationFrame(step);};requestAnimationFrame(step);};
+    for(const type of ['contextmenu','click','keydown'])document.addEventListener(type,adoptSoon,{capture:true,passive:true});
+    document.addEventListener('pointerover',event=>{if(event.target.closest?.('[aria-haspopup],[aria-expanded]'))adoptSoon();},{capture:true,passive:true});
+    const tips=new MutationObserver(()=>{adopt();sync();});tips.observe(document.body,{childList:true});
     const watch=node=>{if(!watched.has(node)){watched.add(node);tips.observe(node,{childList:true,subtree:true});}};
     document.addEventListener('focusin',event=>{const sheet=event.target.closest?.('dialog,[role="dialog"]');if(sheet)watch(sheet);},true);
     return {attach,sync,featherSoon,watch};
