@@ -2285,6 +2285,23 @@ body.am-np-spicy:not(.am-np-spicybg):not(.am-panel-open).am-ready .am-native-rig
 /* Spicy rounds it by var(--section-border-radius, 8px); Spotify 1.3.10 dropped the variable, so its top corners showed
    the panel's grey under the toolbar. The docked panel is square, as in Music. */
 body.am-ready .am-native-right aside > .spicy-dynamic-bg {border-radius:0!important}
+/* Video podcasts: the episode's video in the artwork's place, 16:9 and whole; the box shrinks to it beside the lyrics. */
+#am-nowplaying.am-np-video .am-np-cover {width:min(100cqw,100cqh*16/9);aspect-ratio:16/9;background:#000}
+#am-nowplaying.am-np-video .am-np-motion {object-fit:contain}
+#am-nowplaying.am-np-video.am-np-moving .am-np-cover img {visibility:hidden}
+body:not(.am-np-only,.am-np-blend,.am-np-full) #am-nowplaying.am-np-video .am-np-art {flex-basis:calc((var(--am-np-w) - 44px)*9/16);min-height:0}
+/* …and over the window from the artwork's click, under the floating player. */
+#am-video {position:fixed;inset:0;z-index:59;background:#000}
+#am-video[hidden] {display:none}
+#am-video :is(img,video) {position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
+#am-video img:not([src]),#am-video.am-video-playing img {visibility:hidden}
+#am-video video {opacity:0;transition:opacity .3s}
+#am-video.am-video-playing video {opacity:1}
+#am-video :is(.am-video-close,.am-video-full) {position:absolute;top:56px;width:30px;height:30px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:rgb(255 255 255/.14);color:#fff;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);opacity:.8;transition:opacity .2s,background .2s;-webkit-app-region:no-drag}
+#am-video .am-video-close {left:20px}
+#am-video .am-video-full {right:20px}
+#am-video :is(.am-video-close,.am-video-full):is(:hover,:focus-visible) {opacity:1;background:rgb(255 255 255/.24)}
+#am-video :is(.am-video-close,.am-video-full) svg {width:13px;height:13px;stroke-width:2.2}
 /* Spotify's view paints its own background (the aside's ::before, white in light mode) and the card's hosts, which Spicy marks. */
 body.am-np-spicy:not(.am-panel-open).am-ready .am-native-right :is(.SpicyLyrics_NPVStretch,[data-am-np-fill]) {background:transparent!important;border-radius:0!important}
 body.am-np-spicy:not(.am-panel-open).am-ready .am-native-right aside[data-am-np-fill]::before {background:transparent!important}

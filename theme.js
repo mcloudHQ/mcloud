@@ -2910,8 +2910,9 @@
   defineSetting({key:'fullscreenView',group:'player',rank:.5,label:T('Kapağa tıklama','Clicking the artwork'),type:'choice',style:'segmented',default:'full',context:['player'],
     options:[['full',T('Tam ekran','Full screen')],['cinema','Cinema View']],dim:()=>!document.getElementById('SpicyLyrics_FullscreenButton'),
     note:T('Spicy Lyrics’in görünümü. Cinema View pencerede kalır; Shift ile tıklama ötekini açar.','Spicy Lyrics’ view. Cinema View stays in the window; Shift-click opens the other.')});
-  // Artwork opens Spicy Lyrics' fullscreen view, or Spotify's own when it is absent.
+  // Artwork opens Spicy Lyrics' fullscreen view, or Spotify's own when it is absent; a video podcast's opens its video.
   function toggleFullscreen(event) {
+    if(videoToggle())return;
     if(document.getElementById('SpicyLyrics_FullscreenButton')){spicyFullscreen(event);return;}
     const native=document.querySelector('[data-testid="fullscreen-mode-button"]');
     if(native)native.click();else notify(T('Tam ekran bu Spotify sürümünde kullanılamıyor.','Full screen is not available in this version of Spotify.'));
@@ -3087,8 +3088,9 @@
   // On Spicy Lyrics' page the pane stays (#120) with the artwork and title only: the page has the lyrics.
   const npOnSpicyPage=()=>document.body.classList.contains('am-spicy-route');
   const npOpenFor=mode=>mode==='only'||mode==='beside';
+  // Not for a video podcast: Spicy has no lyrics for one, and its expanded card hides Spotify's video under it.
   const npSpicyWanted=mode=>npOpenFor(mode)&&!npOnSpicyPage()&&!npFullOn&&settings.npLyricsSource==='spicy'&&(settings.npLyricsPlace==='below'||settings.npBg==='plain')
-    &&!document.body.classList.contains('am-panel-open')&&!npQueueOn&&!!npSpicyCard();
+    &&!document.body.classList.contains('am-panel-open')&&!npQueueOn&&!isVideoEpisode(S.Player.data?.item)&&!!npSpicyCard();
   function npSpicyFill() {
     const card=npSpicyCard(),right=card?.closest('.am-native-right');if(!card)return;
     for(let n=card.closest('aside');n&&n!==right;n=n.parentElement)if(!n.hasAttribute('data-am-np-fill'))n.setAttribute('data-am-np-fill','');
@@ -3325,6 +3327,7 @@
   // Called from syncPlayer (every second while the window shows, and on track and play/pause changes).
   function npTick() {
     if(!npReady)return;
+    videoSync();
     if(npSpicyOn&&!npSpicySplit){if(!document.hidden&&(S.Player.data?.item?.uri||'')!==npTrackKey)npTrack(S.Player.data?.item);return;}
     if(!npVisible())return;
     const item=S.Player.data?.item;
@@ -3336,6 +3339,8 @@
   }
   function npTrack(item) {
     npTrackKey=item?.uri||'';const meta=item?.metadata||{};
+    // A video podcast starting or ending hands the lyrics to Spicy's card or takes them back (npSpicyWanted).
+    if(npSpicyWanted(npWant??settings.nowPlaying)!==npSpicyOn)queueMicrotask(npApply);
     const images=item?.images?.length?item.images:item?.album?.images||[],pick=(...labels)=>spotifyImage((labels.map(l=>images.find(i=>i.label===l)).find(Boolean)||images[0])?.url||meta.image_large_url||meta.image_url||'');
     const big=pick('xlarge','large','standard'),small=pick('small','standard');
     for(const [img,src] of [[npImg,big],[npBg,pick('standard','small')],[npThumb,small]]){if(!src)img.removeAttribute('src');else if(img.getAttribute('src')!==src)img.src=src;}
@@ -3362,7 +3367,8 @@
     v.addEventListener('error',()=>{if(hasMedia(v))npStopVideo();});
   }
   function npStopVideo() {
-    np.classList.remove('am-np-moving','am-np-bleeding','am-np-bleed-tall','am-np-bleed-canvas');
+    npCanvasFrom=null;npCanvasSrc='';
+    np.classList.remove('am-np-moving','am-np-bleeding','am-np-bleed-tall','am-np-bleed-canvas','am-np-video');
     for(const v of [npMotion,npBleed])if(hasMedia(v)){v.pause();v.srcObject=null;v.removeAttribute('src');v.load();}
   }
   function npPlayVideo() {
@@ -3372,7 +3378,7 @@
   }
   async function npLoadMotion(item) {
     const token=++npMotionToken,kind=settings.npArt;npStopVideo();
-    if(!item?.uri||kind==='cover'||settings.npBg==='plain'||npCompact())return;
+    if(!item?.uri||isVideoEpisode(item)||kind==='cover'||settings.npBg==='plain'||npCompact())return;
     if(kind==='canvas'){npCanvasFrom=null;npCanvasSrc='';npSyncCanvas();return;}
     if(!h264)return;
     const source=await appleMotion(item,kind==='appleTall');
@@ -3385,15 +3391,67 @@
   // Checked every player tick, since that view swaps its clip (or its element) a moment after the track changes.
   // Full height behind the pane's top; with Spicy Lyrics' card under the artwork (npSpicySplit) the pane is cut where the
   // lyrics start, so the clip plays inside the cover instead, as Music plays square motion artwork (#182).
+  // A video podcast's video plays there too, in whatever the artwork option: it takes the cover's place, at 16:9.
   let npCanvasFrom=null,npCanvasSrc='';
   function npSyncCanvas() {
-    if(settings.npArt!=='canvas'||!npVisible()||npCompact())return;
-    const meta=S.Player.data?.item?.metadata||{},has=!!meta['canvas.url']&&!/IMAGE/.test(meta['canvas.type']||'');
-    const native=has?[...document.querySelectorAll('.am-native-right video')].find(v=>v.currentSrc||v.srcObject)||null:null,src=native?.currentSrc||(native?.srcObject?'stream':'');
+    if(!npVisible()||npCompact())return;
+    const episode=nativeVideo();if(!episode&&settings.npArt!=='canvas'&&!npCanvasFrom)return;
+    const meta=S.Player.data?.item?.metadata||{},has=settings.npArt==='canvas'&&!!meta['canvas.url']&&!/IMAGE/.test(meta['canvas.type']||'');
+    const native=episode||(has?[...document.querySelectorAll('.am-native-right video')].find(v=>v.currentSrc||v.srcObject)||null:null),src=native?.currentSrc||(native?.srcObject?'stream':'');
     if(native===npCanvasFrom&&src===npCanvasSrc)return;
-    npCanvasFrom=native;npCanvasSrc=src;npStopVideo();if(!native)return;
-    try{const v=npSpicySplit?npMotion:npBleed;if(!npSpicySplit)np.classList.add('am-np-bleed-canvas');v.srcObject=native.captureStream();npPlayVideo();}catch{npStopVideo();}
+    npStopVideo();npCanvasFrom=native;npCanvasSrc=src;if(!native)return;
+    try{
+      const v=episode||npSpicySplit?npMotion:npBleed;if(v===npBleed)np.classList.add('am-np-bleed-canvas');if(episode)np.classList.add('am-np-video');
+      v.srcObject=episode?videoStream(episode):native.captureStream();npPlayVideo();
+    }catch{npStopVideo();}
   }
+  // Video podcasts: Spotify plays an episode's video in its own Now Playing view, hidden with the rest of its right
+  // column, so the theme showed only the cover. Its frames are shared as Canvas's are (captureStream(), shown muted: the
+  // sound stays Spotify's), in the pane's artwork and, from a click on the artwork, over the window (#am-video).
+  // Both share one stream; it follows the element Spotify plays in, which it may swap.
+  function isVideoEpisode(item){return /^spotify:episode:/.test(item?.uri||'')&&/^(mixed|video)$/.test(item?.mediaType||item?.metadata?.['media.type']||'');}
+  const nativeVideo=()=>isVideoEpisode(S.Player.data?.item)?[...document.querySelectorAll('.am-native-right video')].find(v=>v.currentSrc||v.srcObject)||null:null;
+  let videoFrom=null,videoFromSrc='',videoOut=null;
+  function videoStream(native) {
+    const src=native.currentSrc||(native.srcObject?'stream':'');
+    if(native!==videoFrom||src!==videoFromSrc){videoFrom=native;videoFromSrc=src;videoOut=native.captureStream();}
+    return videoOut;
+  }
+  const videoView=el('div','');videoView.id='am-video';videoView.hidden=true;videoView.setAttribute('role','dialog');videoView.setAttribute('aria-label',T('Video','Video'));
+  const videoPoster=el('img',''),videoPlayer=el('video','');videoPoster.alt='';videoPoster.decoding='async';videoPoster.addEventListener('error',()=>videoPoster.removeAttribute('src'));
+  videoPlayer.muted=true;videoPlayer.playsInline=true;videoPlayer.disablePictureInPicture=true;videoPlayer.setAttribute('aria-hidden','true');
+  videoPlayer.addEventListener('playing',()=>videoView.classList.add('am-video-playing'));
+  const videoClose=button(T('Kapat','Close'),'close',()=>videoOpen(false),'am-video-close');
+  // The window's own full screen, so the floating player stays over the video.
+  const videoFull=button(T('Tam ekran','Full Screen'),'expand',()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else document.documentElement.requestFullscreen?.().catch(()=>{});},'am-video-full');
+  videoView.append(videoPoster,videoPlayer,videoClose,videoFull);document.body.append(videoView);
+  videoView.addEventListener('dblclick',event=>{if(event.target===videoPlayer||event.target===videoPoster)videoFull.click();});
+  let videoShown=null;
+  function videoOpen(on) {
+    if(on===!videoView.hidden)return;
+    videoView.hidden=!on;document.body.classList.toggle('am-video-open',on);
+    if(on){videoShown=null;videoSync();videoClose.focus({preventScroll:true});return;}
+    videoPlayer.pause();videoPlayer.srcObject=null;videoShown=null;videoView.classList.remove('am-video-playing');
+    if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  }
+  // The artwork's click: true when it opened or closed the video (a video podcast whose video Spotify is playing).
+  function videoToggle() {
+    if(!videoView.hidden){videoOpen(false);return true;}
+    if(!nativeVideo())return false;
+    videoOpen(true);return true;
+  }
+  // Every player tick: a song or an audio-only episode closes it; a new element of Spotify's is followed.
+  function videoSync() {
+    if(videoView.hidden)return;
+    const item=S.Player.data?.item;if(!isVideoEpisode(item)){videoOpen(false);return;}
+    const images=item?.images?.length?item.images:item?.album?.images||[],poster=spotifyImage((images.find(i=>i.label==='xlarge')||images.find(i=>i.label==='large')||images[0])?.url||item?.metadata?.image_xlarge_url||item?.metadata?.image_url||'');
+    if(!poster)videoPoster.removeAttribute('src');else if(videoPoster.getAttribute('src')!==poster)videoPoster.src=poster;
+    const native=nativeVideo();let stream=null;try{stream=native?videoStream(native):null;}catch{}
+    if(stream!==videoShown){videoShown=stream;videoView.classList.remove('am-video-playing');videoPlayer.srcObject=stream;}
+    if(stream&&!document.hidden){if(videoPlayer.paused)videoPlayer.play().catch(()=>{});}else if(!videoPlayer.paused)videoPlayer.pause();
+  }
+  document.addEventListener('keydown',event=>{if(!videoView.hidden&&event.key==='Escape'&&!document.fullscreenElement&&!popover.contains(event.target)){event.preventDefault();videoOpen(false);}});
+  document.addEventListener('visibilitychange',videoSync);
   // Apple's motion artwork: m8tec's index names the album's HLS master; its H.264 variant nearest the pane's size points
   // (EXT-X-MAP) at one fragmented MP4 that a plain <video> plays. Results, misses included (for a day), are kept.
   async function hlsVideo(master,size) {

@@ -3390,6 +3390,34 @@ try {
       await page.waitForFunction(() => !document.querySelector('#am-nowplaying .am-np-bleed').srcObject);
       await page.evaluate(() => { Spicetify.Player.data.item.metadata['canvas.url'] = 'https://canvaz.scdn.co/upload/mock/video/nights.cnvs.mp4'; clearInterval(window.__canvasTimer); document.getElementById('mock-canvas').remove(); });
 
+      // Video podcasts: Spotify plays the episode's video in its hidden Now Playing view; the pane shows its frames in the
+      // cover's place at 16:9 (whatever the artwork option), Spicy's card (no lyrics, and it hides that video) stays out, and
+      // the artwork's click opens the video over the window (#am-video), Esc closes it.
+      await page.evaluate(() => {
+        window.__songItem = Spicetify.Player.data.item;
+        Spicetify.Player.data.item = { uri: 'spotify:episode:1', type: 'episode', mediaType: 'mixed', name: 'Episode', images: window.__songItem.images, metadata: { title: 'Episode', artist_name: 'Show', 'media.type': 'mixed' } };
+        const c = document.createElement('canvas'); c.width = 160; c.height = 90; const x = c.getContext('2d');
+        window.__videoTimer = setInterval(() => { x.fillStyle = `hsl(${Date.now() / 10 % 360} 70% 50%)`; x.fillRect(0, 0, 160, 90); }, 50);
+        const v = document.createElement('video'); v.id = 'mock-episode'; v.muted = true; v.srcObject = c.captureStream(20); v.play().catch(() => {});
+        const npv = document.querySelector('[data-testid="mock-npv"]'); npv.append(v);
+        npv.insertAdjacentHTML('beforeend', '<div id="SpicyLyricsNPVCard" class="Expanded"><div class="CardHeader"><button id="NPVCardMaximize"></button></div></div><button id="SpicyLyrics_PageButton"></button>');
+        window.__firePlayer('songchange');
+      });
+      await pick('npLyricsSource', 'Spicy Lyrics');
+      await page.waitForFunction(() => { const np = document.getElementById('am-nowplaying'); return np.classList.contains('am-np-video') && np.querySelector('.am-np-motion').srcObject instanceof MediaStream && !np.querySelector('.am-np-bleed').srcObject; }, null, { timeout: 10000 });
+      assert.ok(!(await page.evaluate(() => document.body.classList.contains('am-np-spicy'))), 'Spicy\'s card does not take a video podcast\'s pane');
+      const videoBox = await rect('#am-nowplaying .am-np-cover');
+      assert.ok(Math.abs(videoBox.width / (videoBox.bottom - videoBox.top) - 16 / 9) < .03, JSON.stringify(videoBox));
+      await page.click('#am-nowplaying .am-np-cover');
+      await page.waitForFunction(() => { const v = document.getElementById('am-video'); return !v.hidden && v.querySelector('video').srcObject instanceof MediaStream; }, null, { timeout: 10000 });
+      const videoView = await rect('#am-video');
+      assert.ok(videoView.width === 1440 && videoView.top === 0, JSON.stringify(videoView));
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => document.getElementById('am-video').hidden && !document.querySelector('#am-video video').srcObject);
+      await pick('npLyricsSource', 'Spotify');
+      await page.evaluate(() => { Spicetify.Player.data.item = window.__songItem; clearInterval(window.__videoTimer); ['mock-episode', 'SpicyLyricsNPVCard', 'SpicyLyrics_PageButton'].forEach(id => document.getElementById(id).remove()); window.__firePlayer('songchange'); });
+      await page.waitForFunction(() => !document.getElementById('am-nowplaying').classList.contains('am-np-video'));
+
       // Apple's motion artwork is H.264 (or HEVC): offered only where the browser plays it (Spotify's Chromium does not).
       const h264 = await page.evaluate(() => !!document.createElement('video').canPlayType('video/mp4; codecs="avc1.64001f"'));
       const appleItems = await page.evaluate(() => {
