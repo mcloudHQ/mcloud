@@ -666,6 +666,37 @@ try {
     assert.equal((await layout()).index, '16px');
     await page.evaluate(() => document.querySelectorAll('.mock-numbers, .mock-menu').forEach(e => e.remove()));
   });
+  await check('Spotify menus found by role wherever they mount', async () => {
+    // An update moved Spotify's right-click menu and its submenus out of body > [data-tippy-root]: here into a plain
+    // positioned wrapper inside a portal div, with no tippy or Encore attributes, each submenu in a wrapper of its own.
+    await page.evaluate(() => {
+      const row = (text, sub) => `<li role="presentation"><button role="menuitem" ${sub ? 'aria-haspopup="menu" aria-expanded="false" class="mock-has-sub"' : ''}><svg viewBox="0 0 16 16" width="16" height="16"><path d="M1 1h14v14H1z"/></svg><span>${text}</span></button></li>`;
+      const box = (cls, top, left, rows) => `<div class="${cls}" style="position:fixed;top:${top}px;left:${left}px;z-index:100;background:#282828"><ul role="menu">${rows}</ul></div>`;
+      const card = document.createElement('div'); card.className = 'mock-moved-card'; card.style.cssText = 'position:fixed;top:300px;left:300px;width:100px;height:100px;z-index:90'; document.body.append(card);
+      card.addEventListener('contextmenu', event => { event.preventDefault(); setTimeout(() => {
+        const portal = document.createElement('div'); portal.className = 'mock-portal'; document.body.append(portal);
+        portal.insertAdjacentHTML('beforeend', box('mock-moved', 320, 320, row('Kitaplığına Ekle') + row('Paylaş', true)));
+        portal.querySelector('.mock-has-sub').addEventListener('pointerenter', () => setTimeout(() => {
+          if (!portal.querySelector('.mock-moved-sub')) portal.insertAdjacentHTML('beforeend', box('mock-moved-sub', 360, 520, row('Albüm bağlantısını kopyala') + row('Albümü yerleştir')));
+        }, 30));
+      }, 30); });
+    });
+    await page.click('.mock-moved-card', { button: 'right' });
+    await page.waitForSelector('.mock-moved[data-am-menu][data-am-glass]');
+    const look = sel => page.evaluate(sel => { const root = document.querySelector(sel), ul = root.querySelector('[role="menu"]');
+      return ['amGlassList' in ul.dataset, getComputedStyle(ul).backgroundColor, getComputedStyle(root, '::before').content, getComputedStyle(ul).borderRadius, !!root.querySelector('[data-am-icon]')]; }, sel);
+    assert.deepEqual(await look('.mock-moved'), [true, 'rgba(0, 0, 0, 0)', '""', '13px', true]);
+    // The submenu, mounted on hover in a wrapper of its own, is themed as well, and the hovered row takes the accent.
+    await page.hover('.mock-has-sub');
+    await page.waitForSelector('.mock-moved-sub[data-am-menu][data-am-glass]');
+    assert.deepEqual(await look('.mock-moved-sub'), [true, 'rgba(0, 0, 0, 0)', '""', '13px', true]);
+    await page.hover('.mock-moved-sub [role="menuitem"]');
+    assert.equal(await page.evaluate(() => { const probe = document.createElement('i'); probe.style.color = 'var(--am-accent)'; document.body.append(probe); const accent = getComputedStyle(probe).color; probe.remove();
+      return getComputedStyle(document.querySelector('.mock-moved-sub [role="menuitem"]')).backgroundColor === accent; }), true);
+    // The theme's own menus stay its own.
+    assert.equal(await page.evaluate(() => document.querySelectorAll('[data-am-menu] .am-popover, .am-popover[data-am-menu], [id^="am-"] [data-am-menu]').length), 0);
+    await page.evaluate(() => document.querySelectorAll('.mock-moved-card, .mock-portal').forEach(e => e.remove()));
+  });
 
   // A setting changed the way a user does: the mcloud submenu where it is one, else the settings window (#76).
   const flip = async (key, names, option) => {

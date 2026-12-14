@@ -865,110 +865,117 @@ body.am-solid [data-encore-id="tooltip"][role="tooltip"] {background:var(--am-me
    macOS 27's menu (research/menus/REPORT.md §10-12). theme.js gives each menu a filter (data-am-glass) with the bend
    and the tone, so the glass has no fill; the shadows are its rim: a near-black device pixel outside the glass, then
    1pt brighter, strongest along top and bottom. Without Liquid Glass menus stay frosted, in Eco solid. */
-:is(#am-popover,#am-popover-sub),:is([data-tippy-root],[data-encore-id="popover"])[data-am-glass]::before {border:0;border-radius:13px;background:var(--am-menu-fill,var(--am-menu-solid-a));backdrop-filter:var(--am-menu-filter,blur(24px));-webkit-backdrop-filter:var(--am-menu-filter,blur(24px));
+:is(#am-popover,#am-popover-sub),:is([data-tippy-root],[data-encore-id="popover"],[data-am-menu])[data-am-glass]::before {border:0;border-radius:13px;background:var(--am-menu-fill,var(--am-menu-solid-a));backdrop-filter:var(--am-menu-filter,blur(24px));-webkit-backdrop-filter:var(--am-menu-filter,blur(24px));
  box-shadow:inset 0 0 0 .5px var(--am-rim-edge),var(--am-rim-lines),0 14px 36px #00000080}
 /* Spotify's: the glass behind the list (theme.js puts it on the root, which its transform already makes the stacking
    context and the submenus' containing block); a list the theme has not reached keeps a plain box. */
-:is([data-tippy-root],[data-encore-id="popover"])[data-am-glass]::before {content:'';position:absolute;inset:0;z-index:-1;pointer-events:none}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role="menu"] {border-radius:13px!important;padding:5px!important;background:var(--am-menu-solid-a)!important}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role="menu"][data-am-glass-list] {background:none!important;box-shadow:none!important}
+:is([data-tippy-root],[data-encore-id="popover"],[data-am-menu])[data-am-glass]::before {content:'';position:absolute;inset:0;z-index:-1;pointer-events:none}
+/* Spotify's menus found by role (theme.js's adopt, data-am-menu): updates moved them out of body > [data-tippy-root]
+   before, and the whole menu went back to Spotify's flat grey box with its own hover and chevrons. Their root may be a
+   plain positioned wrapper: it becomes the stacking context the glass needs behind the list. */
+[data-am-menu] {isolation:isolate}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role="menu"] {border-radius:13px!important;padding:5px!important;background:var(--am-menu-solid-a)!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role="menu"][data-am-glass-list] {background:none!important;box-shadow:none!important}
 /* Spotify 1.3.10's Encore menus: a submenu is a popover (z-index, so its own stacking context) inside the parent's root,
    its search above the list; the popover is the box and takes the glass, the list in it none. Rows are menuRow divs
    (a link row has no li), separators menuDivider, a submenu row ends in its trailing slot and a hidden svg. */
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [data-encore-id="popover"]:has(> [role="menu"]) {border-radius:13px!important;padding:5px!important;background:var(--am-menu-solid-a)!important;box-shadow:none!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [data-encore-id="popover"]:has(> [role="menu"]) {border-radius:13px!important;padding:5px!important;background:var(--am-menu-solid-a)!important;box-shadow:none!important}
 /* Spotify draws the popover's shadow with filter:drop-shadow, which makes the popover its ::before glass's backdrop
    root: the glass read nothing, and the tone turned that into a flat grey box (170 of 255 in light, 32 in dark). The
    glass's own box-shadow is the shadow. */
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [data-encore-id="popover"][data-am-glass] {background:none!important;filter:none!important}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [data-encore-id="popover"] > [role="menu"] {padding:0!important;border-radius:0!important;background:none!important}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [data-encore-id="menuDivider"] {width:auto!important;height:1px!important;margin:5px 11px!important;padding:0!important;border:0!important;background:rgb(var(--am-ink)/.141)!important}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [data-encore-id="menuRow"][data-has-submenu] > div:last-of-type svg {display:none!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [data-encore-id="popover"][data-am-glass] {background:none!important;filter:none!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [data-encore-id="popover"] > [role="menu"] {padding:0!important;border-radius:0!important;background:none!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [data-encore-id="menuDivider"] {width:auto!important;height:1px!important;margin:5px 11px!important;padding:0!important;border:0!important;background:rgb(var(--am-ink)/.141)!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [data-encore-id="menuRow"][data-has-submenu] > div:last-of-type svg {display:none!important}
 /* The trailing slot (a shortcut letter, the chevron) is 20px tall and made rows 26px; a row is a label's 24px. Your
    Updates' rows (the account menu's notifications) hold an Encore listRow, ~64px, and keep their height: capped they
    ran into each other (#236). Lists neither scroll sideways (a row ran 3px past) nor show Windows' scrollbar: the
    theme's thin one, as in its own menus. */
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [data-encore-id="menuRow"]:not(:has([data-encore-id="listRow"])) > div {min-height:0!important;max-height:18px!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [data-encore-id="menuRow"]:not(:has([data-encore-id="listRow"])) > div {min-height:0!important;max-height:18px!important}
 /* Their picture and text keep the other rows' 10px from the row's edges: Spotify puts an empty 16px icon slot (and the
    row's 8px gap) before the list row, and the list row pads itself 12px each side, which left 46px on the left and 22px
    on the right. */
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [data-encore-id="menuRow"]:has([data-encore-id="listRow"]) > div:empty {display:none!important}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [data-encore-id="menuRow"] [data-encore-id="listRow"] {padding-inline:0!important}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [data-encore-id="menu"][role="menu"] {overflow-x:hidden!important;scrollbar-width:auto!important;scrollbar-color:auto!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [data-encore-id="menuRow"]:has([data-encore-id="listRow"]) > div:empty {display:none!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [data-encore-id="menuRow"] [data-encore-id="listRow"] {padding-inline:0!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [data-encore-id="menu"][role="menu"] {overflow-x:hidden!important;scrollbar-width:auto!important;scrollbar-color:auto!important}
 /* A scrolling section (Your Updates) keeps no scrollbar gutter until it overflows: Spotify's overflow-y:scroll kept 16px
    on the right, which the notifications' highlight stopped short of (#236); it then takes the list's thin scrollbar. */
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [data-encore-id="menuSection"] {overflow-y:auto!important;scrollbar-width:auto!important;scrollbar-color:auto!important}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) :is([data-encore-id="menu"][role="menu"],[data-encore-id="menuSection"])::-webkit-scrollbar {width:5px}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) :is([data-encore-id="menu"][role="menu"],[data-encore-id="menuSection"])::-webkit-scrollbar-button {display:none}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) :is([data-encore-id="menu"][role="menu"],[data-encore-id="menuSection"])::-webkit-scrollbar-thumb {background:rgb(var(--am-ink)/.149);border-radius:3px}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [data-encore-id="menuRow"][data-has-submenu] > div:last-of-type::after {content:'›';font-size:15px;line-height:1;opacity:.6}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role="menu"] :is([role^="menuitem"],li > [role="link"],li > button,[data-encore-id="menuRow"]) {border-radius:8px!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [data-encore-id="menuSection"] {overflow-y:auto!important;scrollbar-width:auto!important;scrollbar-color:auto!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) :is([data-encore-id="menu"][role="menu"],[data-encore-id="menuSection"])::-webkit-scrollbar {width:5px}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) :is([data-encore-id="menu"][role="menu"],[data-encore-id="menuSection"])::-webkit-scrollbar-button {display:none}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) :is([data-encore-id="menu"][role="menu"],[data-encore-id="menuSection"])::-webkit-scrollbar-thumb {background:rgb(var(--am-ink)/.149);border-radius:3px}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [data-encore-id="menuRow"][data-has-submenu] > div:last-of-type::after {content:'›';font-size:15px;line-height:1;opacity:.6}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role="menu"] :is([role^="menuitem"],li > [role="link"],li > button,[data-encore-id="menuRow"]) {border-radius:8px!important}
 /* Spotify's menus in the theme's (macOS) measure, so right-click menus read the same everywhere: 13px labels on 24px
    rows (Spotify's: 14px on 40px), the same inset and separators. A row that opens a page outside (Report) is a
    role="link" row, the others role="menuitem…". Separators are empty divs in the list; submenus nested in a list
    are [data-tippy-root] divs and keep their own layout. A few menus open inside a sheet (Shared with's Listener ▾). */
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role="menu"] :is([role^="menuitem"],li > [role="link"],li > button,[data-encore-id="menuRow"]) {min-height:0!important;height:auto!important;padding:3px 10px!important;gap:8px!important}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role="menu"] :is([role^="menuitem"],li > [role="link"],li > button,[data-encore-id="menuRow"]) :is(span,p) {font-size:13px!important;line-height:18px!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role="menu"] :is([role^="menuitem"],li > [role="link"],li > button,[data-encore-id="menuRow"]) {min-height:0!important;height:auto!important;padding:3px 10px!important;gap:8px!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role="menu"] :is([role^="menuitem"],li > [role="link"],li > button,[data-encore-id="menuRow"]) :is(span,p) {font-size:13px!important;line-height:18px!important}
 /* Icons stay small, so a row keeps the 24px of a label (Spicetify's rows drew a 24px check). */
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role="menu"] :is([role^="menuitem"],li > [role="link"],li > button,[data-encore-id="menuRow"]) :is(svg,img):not([data-encore-id="listRow"] *) {max-width:16px!important;max-height:16px!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role="menu"] :is([role^="menuitem"],li > [role="link"],li > button,[data-encore-id="menuRow"]) :is(svg,img):not([data-encore-id="listRow"] *) {max-width:16px!important;max-height:16px!important}
 /* Your Updates (profile menu): the unread dot in the accent, white on the highlighted row. Spotify drew it in its
    notification colour, the scheme's dark grey (color.ini), which other banners use too. It is the empty element in
    the Encore list row's trailing slot. */
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [data-encore-id="listRow"] :where(:nth-child(n of [class*="list-row__header"])):not(.am-none) > :where(:nth-child(n of [class*="list-row__slot"])):not(.am-none) > div:empty {width:8px!important;height:8px!important;border-radius:50%!important;background:var(--am-accent)!important}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role^="menuitem"]:is(:hover,:focus-visible) [data-encore-id="listRow"] :where(:nth-child(n of [class*="list-row__header"])):not(.am-none) > :where(:nth-child(n of [class*="list-row__slot"])):not(.am-none) > div:empty {background:#fff!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [data-encore-id="listRow"] :where(:nth-child(n of [class*="list-row__header"])):not(.am-none) > :where(:nth-child(n of [class*="list-row__slot"])):not(.am-none) > div:empty {width:8px!important;height:8px!important;border-radius:50%!important;background:var(--am-accent)!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role^="menuitem"]:is(:hover,:focus-visible) [data-encore-id="listRow"] :where(:nth-child(n of [class*="list-row__header"])):not(.am-none) > :where(:nth-child(n of [class*="list-row__slot"])):not(.am-none) > div:empty {background:#fff!important}
 /* A long list (Add to playlist, Your Updates) scrolls inside its glass and feathers out at the edges it can scroll past:
    theme.js gives the rows within 20px of such an edge a gradient (--am-mask) that fades their text to nothing there,
    instead of slicing it. On the rows, not the list: a mask on the list would also cut the submenus nested in it. */
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) :is([role^="menuitem"],li > [role="link"],li > button,[data-encore-id="menuRow"]),.am-popover-item {-webkit-mask-image:var(--am-mask,none);mask-image:var(--am-mask,none)}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) :is([role^="menuitem"],li > [role="link"],li > button,[data-encore-id="menuRow"]),.am-popover-item {-webkit-mask-image:var(--am-mask,none);mask-image:var(--am-mask,none)}
 /* "Opens outside" marks (Account, Support, Report) are smaller and quieter than the labels: Spotify's external-link
    icon carries an aria-label, a check does not. */
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role="menu"] :is([role^="menuitem"],li > [role="link"],li > button,[data-encore-id="menuRow"]) > :last-child:not(:first-child) svg[aria-label] {width:11px!important;height:11px!important;opacity:.5}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) ul[role="menu"] > div:empty:not([data-tippy-root]),:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) ul[role="menu"] > div:not([data-tippy-root]) > div:empty {width:auto!important;height:1px!important;margin:5px 11px!important;padding:0!important;border:0!important;background:rgb(var(--am-ink)/.141)!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role="menu"] :is([role^="menuitem"],li > [role="link"],li > button,[data-encore-id="menuRow"]) > :last-child:not(:first-child) svg[aria-label] {width:11px!important;height:11px!important;opacity:.5}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) ul[role="menu"] > div:empty:not([data-tippy-root]),:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) ul[role="menu"] > div:not([data-tippy-root]) > div:empty {width:auto!important;height:1px!important;margin:5px 11px!important;padding:0!important;border:0!important;background:rgb(var(--am-ink)/.141)!important}
 /* Spotify gives a long submenu's list (Add to playlist, Move to folder) a height counted in its own rows, 40px each with
    a 32px search, so ours left that much empty glass under the last row. Counted in the theme's rows instead (a
    separator is 1px between 5px margins); past 50vh the menu scrolls, as Spotify's does. Spotify 1.3.10 sets its sizes
    again on the Encore menu, between the root and the list, so they go there too (#248). */
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]),:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [data-encore-id="menu"] {--context-menu-submenu-item-height:24px;--context-menu-submenu-filter-height:30px;--context-menu-submenu-divider-height:11px}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]),:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [data-encore-id="menu"] {--context-menu-submenu-item-height:24px;--context-menu-submenu-filter-height:30px;--context-menu-submenu-divider-height:11px}
 /* Add to playlist: a folder's submenu without Spotify's "New playlist" and its separator (theme.js marks them, #202), as
    tall as the rows left; a folder with nothing else opens no submenu. */
 [data-tippy-root] [data-tippy-root] [data-tippy-root] [data-am-folder-new],[data-tippy-root] [data-encore-id="popover"] [data-am-folder-new],:is([data-tippy-root],[data-encore-id="popover"])[data-am-folder-empty] {display:none!important}
 [data-tippy-root] [data-tippy-root] [data-tippy-root] > ul[role="menu"]:has([data-am-folder-new]) {height:auto!important}
 /* Rows answer as the theme's do: the accent under the pointer, grey while their submenu is open, the thin › for a
    submenu instead of Spotify's filled triangle (submenu rows carry aria-expanded). */
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role="menu"] :is([role^="menuitem"],li > [role="link"],li > button,[data-encore-id="menuRow"]):not([aria-disabled="true"],:disabled,:has([role="search"])):is(:hover,:focus-visible) {background:var(--am-accent)!important;color:#fff!important}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role="menu"] :is([role^="menuitem"],li > [role="link"],li > button,[data-encore-id="menuRow"]):not([aria-disabled="true"],:disabled,:has([role="search"])):is(:hover,:focus-visible) :is(span,p) {color:#fff!important}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role="menu"] :is([role^="menuitem"],li > [role="link"],li > button,[data-encore-id="menuRow"])[aria-expanded="true"]:not(:hover) {background:rgb(var(--am-ink)/.122)!important}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role="menu"] [aria-expanded] > :last-child:not(:first-child) svg {display:none!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role="menu"] :is([role^="menuitem"],li > [role="link"],li > button,[data-encore-id="menuRow"]):not([aria-disabled="true"],:disabled,:has([role="search"])):is(:hover,:focus-visible) {background:var(--am-accent)!important;color:#fff!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role="menu"] :is([role^="menuitem"],li > [role="link"],li > button,[data-encore-id="menuRow"]):not([aria-disabled="true"],:disabled,:has([role="search"])):is(:hover,:focus-visible) :is(span,p) {color:#fff!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role="menu"] :is([role^="menuitem"],li > [role="link"],li > button,[data-encore-id="menuRow"])[aria-expanded="true"]:not(:hover) {background:rgb(var(--am-ink)/.122)!important}
+/* Spotify keeps a row focused (react-aria) after the pointer leaves the menu and paints it its own grey; Music clears
+   the highlight then, so a focused row with neither the pointer nor keyboard focus draws nothing. */
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role="menu"] :is([role^="menuitem"],li > [role="link"],li > button,[data-encore-id="menuRow"]):focus:not(:hover,:focus-visible,[aria-expanded="true"]) {background:none!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role="menu"] [aria-expanded] > :last-child:not(:first-child) svg {display:none!important}
 /* A submenu that opens down from its row (popper anchors it by its top) sits 5px higher, so its first row is level
    with the row it came from, as macOS places them; at the side it already meets that row's highlight. One pushed up
    to fit the window (anchored by its bottom) stays where popper put it. */
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) ul[role="menu"] [data-tippy-root][style*="inset: 0px auto auto"] {margin-top:-5px!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) ul[role="menu"] [data-tippy-root][style*="inset: 0px auto auto"] {margin-top:-5px!important}
 /* A submenu row keeps its icon inside the label, at the same gap as the other rows. */
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role="menu"] [aria-expanded] > :first-child:not(:last-child) {gap:8px!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role="menu"] [aria-expanded] > :first-child:not(:last-child) {gap:8px!important}
 /* "Find a playlist" (Add to playlist's submenu) as a macOS search field: 24px, 7px corners, a 12px magnifier, the
    accent ring while typing. Its icon and clear button are overlays the height of the field. */
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role^="menuitem"]:has([role="search"]) {background:none!important;padding:3px 5px 5px!important;cursor:default}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role="search"] {height:24px!important;width:100%!important}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role="search"] > div {height:24px!important}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role="search"] > div > span {padding:6px 8px!important}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role="search"] svg {width:12px!important;height:12px!important}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role="search"] button {width:24px!important;height:24px!important;padding:6px!important}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role="search"] input {height:24px!important;padding:0 28px 0 27px!important;border-radius:7px!important;background:rgb(var(--am-ink)/.09)!important;box-shadow:none!important;color:var(--am-label)!important;font-size:13px!important;line-height:24px!important;outline:0!important}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role="search"] input::placeholder {color:rgb(var(--am-ink)/.451)!important}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role="search"] input:focus {box-shadow:inset 0 0 0 1.5px var(--am-accent)!important}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role="menu"] [aria-expanded] > :last-child:not(:first-child)::after {content:'›';font-size:15px;line-height:1;opacity:.6}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role^="menuitem"]:has([role="search"]) {background:none!important;padding:3px 5px 5px!important;cursor:default}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role="search"] {height:24px!important;width:100%!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role="search"] > div {height:24px!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role="search"] > div > span {padding:6px 8px!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role="search"] svg {width:12px!important;height:12px!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role="search"] button {width:24px!important;height:24px!important;padding:6px!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role="search"] input {height:24px!important;padding:0 28px 0 27px!important;border-radius:7px!important;background:rgb(var(--am-ink)/.09)!important;box-shadow:none!important;color:var(--am-label)!important;font-size:13px!important;line-height:24px!important;outline:0!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role="search"] input::placeholder {color:rgb(var(--am-ink)/.451)!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role="search"] input:focus {box-shadow:inset 0 0 0 1.5px var(--am-accent)!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role="menu"] [aria-expanded] > :last-child:not(:first-child)::after {content:'›';font-size:15px;line-height:1;opacity:.6}
 /* Spotify draws its menu icons a fixed grey (150) under near-white text; macOS draws them in the label colour. */
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [role="menu"] :is([role^="menuitem"],li > [role="link"],li > button,[data-encore-id="menuRow"]) svg {fill:currentColor!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [role="menu"] :is([role^="menuitem"],li > [role="link"],li > button,[data-encore-id="menuRow"]) svg {fill:currentColor!important}
 /* Icons stand as in Apple Music's menus (macOS 27): centred in a 14px column where a plain row's text starts, the
    label 22px from that start, the glyph about the label's cap height (Apple's Play 9pt, Shuffle 10pt; Spotify's 16px
    icons, which fill their box, drawn at 12px). A row without an icon keeps its text at the column, no indent, as in
    Apple's. The column is a label's height, so rows stay 24px, as the submenu heights above count them. */
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [data-am-icon] {flex:0 0 14px!important;width:14px!important;height:18px!important;display:inline-flex!important;align-items:center;justify-content:center}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) :is(svg,img)[data-am-icon] {flex-basis:12px!important;width:12px!important;height:12px!important;margin:0 1px!important}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [data-am-icon] :is(svg,img) {width:12px!important;height:12px!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [data-am-icon] {flex:0 0 14px!important;width:14px!important;height:18px!important;display:inline-flex!important;align-items:center;justify-content:center}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) :is(svg,img)[data-am-icon] {flex-basis:12px!important;width:12px!important;height:12px!important;margin:0 1px!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [data-am-icon] :is(svg,img) {width:12px!important;height:12px!important}
 /* The account menu's icons (theme.js, accountGlyph, #236): the theme's line set as a mask on each row's icon slot, in
    place of Spicetify's own two, so every label sits behind the same column. */
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [data-am-glyph]::before {content:"";flex:none;width:14px;height:14px;background:currentColor;-webkit-mask:var(--am-glyph) center/contain no-repeat;mask:var(--am-glyph) center/contain no-repeat}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [data-am-glyph] > * {display:none!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [data-am-glyph]::before {content:"";flex:none;width:14px;height:14px;background:currentColor;-webkit-mask:var(--am-glyph) center/contain no-repeat;mask:var(--am-glyph) center/contain no-repeat}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [data-am-glyph] > * {display:none!important}
 /* Liked Songs' cover is Music's Favourite Songs one, fitted to Music's (macOS 27): a light grey square and Apple's red rounded
    star (53% of the width, inner radius .47, area 12%), wherever Spotify draws its purple heart tile (Home, library, page, search). */
 img[src*="/liked-songs/"] {content:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23edeef0'/%3E%3Cpath d='M50.00 26.98L56.00 44.43L74.44 44.74L59.70 55.83L65.11 73.47L50.00 62.88L34.89 73.47L40.30 55.83L25.56 44.74L44.00 44.43Z' fill='%23fa233b' stroke='%23fa233b' stroke-width='4.5' stroke-linejoin='round'/%3E%3C/svg%3E")}
@@ -977,9 +984,9 @@ svg[data-encore-id="icon"]:not(button svg):has(> path[d^="M0 8a8 8 0 1 1 16 0A8 
 svg[data-encore-id="icon"]:not(button svg):has(> path[d^="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m11.748"]) > path {display:none}
 /* Liked Songs rows: the theme's star from the player for Spotify's purple tile, filled when the song is liked; drawn a
    little heavier than the player's, to sit with Spotify's icons at 12px. */
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [data-am-liked] > img {display:none!important}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [data-am-liked]::before {content:'';width:12px;height:12px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linejoin='round'%3E%3Cpath d='m12 3.2 2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17.1 6.6 20l1-6.1-4.4-4.3 6.1-.8z'/%3E%3C/svg%3E") center/12px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linejoin='round'%3E%3Cpath d='m12 3.2 2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17.1 6.6 20l1-6.1-4.4-4.3 6.1-.8z'/%3E%3C/svg%3E") center/12px no-repeat}
-:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root]) [data-am-liked="on"]::before {-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black' stroke='black' stroke-width='2.2' stroke-linejoin='round'%3E%3Cpath d='m12 3.2 2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17.1 6.6 20l1-6.1-4.4-4.3 6.1-.8z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black' stroke='black' stroke-width='2.2' stroke-linejoin='round'%3E%3Cpath d='m12 3.2 2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17.1 6.6 20l1-6.1-4.4-4.3 6.1-.8z'/%3E%3C/svg%3E")}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [data-am-liked] > img {display:none!important}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [data-am-liked]::before {content:'';width:12px;height:12px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linejoin='round'%3E%3Cpath d='m12 3.2 2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17.1 6.6 20l1-6.1-4.4-4.3 6.1-.8z'/%3E%3C/svg%3E") center/12px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linejoin='round'%3E%3Cpath d='m12 3.2 2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17.1 6.6 20l1-6.1-4.4-4.3 6.1-.8z'/%3E%3C/svg%3E") center/12px no-repeat}
+:is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [data-am-liked="on"]::before {-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black' stroke='black' stroke-width='2.2' stroke-linejoin='round'%3E%3Cpath d='m12 3.2 2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17.1 6.6 20l1-6.1-4.4-4.3 6.1-.8z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black' stroke='black' stroke-width='2.2' stroke-linejoin='round'%3E%3Cpath d='m12 3.2 2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17.1 6.6 20l1-6.1-4.4-4.3 6.1-.8z'/%3E%3C/svg%3E")}
 body.am-liquid:not(.am-solid) [data-am-glass] {--am-menu-fill:transparent}
 body.am-liquid:not(.am-solid) [data-am-glass="0"] {--am-menu-filter:url(#am-menu-glass-0)}
 body.am-liquid:not(.am-solid) [data-am-glass="1"] {--am-menu-filter:url(#am-menu-glass-1)}
