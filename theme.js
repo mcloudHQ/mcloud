@@ -1820,7 +1820,7 @@
   // below 1 opacity is its children's backdrop root, which would blank the three-layer glass while it fades.
   // Spotify draws its playing equaliser as a green GIF, out of reach of the colour variables; #am-accent-fill keeps
   // its shape (and animation) and fills it with the accent (user.css sets the flood colour).
-  glass.innerHTML=glassFilter('am-glass-chevron',glassStates.arrow)+glassFilter('am-glass-arrow',glassStates.arrow)+glassFilter('am-glass-video',glassStates.focused)+glassFilter('am-glass-video-big',glassStates.focused)+glassFilter('am-glass-toast',glassStates.focused)+glassFilter('am-glass-toast-1',glassStates.focused)+glassFilter('am-glass-toast-2',glassStates.focused)
+  glass.innerHTML=glassFilter('am-glass-chevron',glassStates.arrow)+glassFilter('am-glass-arrow',glassStates.arrow)+glassFilter('am-glass-toast',glassStates.focused)+glassFilter('am-glass-toast-1',glassStates.focused)+glassFilter('am-glass-toast-2',glassStates.focused)
     +`<filter id="am-glow-cap" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" ${glowCap}/><feFuncG type="table" ${glowCap}/><feFuncB type="table" ${glowCap}/></feComponentTransfer></filter>`
     +`<filter id="am-glow-cap-light" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" ${glowCapLight}/><feFuncG type="table" ${glowCapLight}/><feFuncB type="table" ${glowCapLight}/></feComponentTransfer></filter>`
     +'<filter id="am-accent-fill" color-interpolation-filters="sRGB"><feFlood/><feComposite in2="SourceAlpha" operator="in"/></filter>'
@@ -1873,8 +1873,6 @@
   const arrowProbe=el('div','am-chevron-probe');document.body.append(arrowProbe);glassLens('am-glass-chevron',arrowProbe,glassStates.arrow);
   // The artist and search shelves' arrows are circles, so theirs is drawn apart.
   const roundProbe=el('div','am-chevron-probe am-arrow-probe');document.body.append(roundProbe);glassLens('am-glass-arrow',roundProbe,glassStates.arrow);
-  // The video view's round buttons (#am-video) are the player's glass: one lens for the 36px ones, one for the centre play.
-  for(const [id,cls] of [['am-glass-video','am-video-probe'],['am-glass-video-big','am-video-probe am-video-probe-big']]){const probe=el('div','am-chevron-probe '+cls);document.body.append(probe);glassLens(id,probe,glassStates.focused);}
   // Menus (ours and Spotify's): macOS 27's NSMenu, fitted over 45° stripes (research/menus/REPORT.md §9-11). The page
   // blurs (6.8pt) and bends near the rim: the edge shows the page ~29pt inward at 3pt from it, nothing moves past 18pt,
   // and the bend turns over the last 40pt before each corner (fitted; a bend square to the edge missed twice as much).
@@ -3478,11 +3476,20 @@
   function videoOpen(on) {
     if(on===!videoView.hidden)return;
     videoView.hidden=!on;document.body.classList.toggle('am-video-open',on);
-    if(on){if(!videoInPip())videoShown=null;videoSync();videoWake();videoClose.focus({preventScroll:true});return;}
+    if(on){if(!videoInPip())videoShown=null;videoGlass();videoSync();videoWake();videoClose.focus({preventScroll:true});return;}
     clearTimeout(videoIdleTimer);document.body.classList.remove('am-video-idle');
     if(!videoInPip())videoRelease();
     if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   }
+  // Its buttons are the player's and the toolbar's Liquid Glass (toolbarLens, the round toolbar buttons' state and
+  // hairline), drawn when the view first opens with the glass on; Eco or the glass off keeps user.css's frosted circles.
+  let videoGlassOn=false;
+  function videoGlass() {
+    const live=glassLive();videoView.classList.toggle('am-video-glass',live);
+    if(!live||videoGlassOn)return;videoGlassOn=true;
+    for(const b of [videoClose,videoPip,videoFull,videoBig]){const face=el('div','am-tglass-face am-video-face');b.prepend(face);toolbarLens.lens(face,{state:'button'});toolbarLens.rimF(b,TG.rim);}
+  }
+  document.addEventListener('am-settings',()=>{if(!videoView.hidden)videoGlass();});
   // The artwork's click: true when it opened or closed the video (a video podcast whose video Spotify is playing).
   function videoToggle() {
     if(!videoView.hidden){videoOpen(false);return true;}

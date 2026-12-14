@@ -176,8 +176,6 @@ html body .am-native-main .am-chevron.am-chevron {background-color:var(--chevron
 html body .am-native-main .am-chevron.am-chevron:hover {background-color:var(--chevrons-button-hover-color)!important}
 .am-chevron-probe {position:fixed;left:-100px;top:0;width:22px;height:40px;visibility:hidden;pointer-events:none}
 .am-chevron-probe.am-arrow-probe {width:30px;height:30px}
-.am-chevron-probe.am-video-probe {width:36px;height:36px;border-radius:50%}
-.am-chevron-probe.am-video-probe-big {width:76px;height:76px}
 /* Spotify's artwork shadow (0 8px 24px at 50% black) turned into a grey haze around covers in light, cut hard where the
    carousel clips it. Light keeps a hairline, so white covers still end, and a short faint shadow (the user's pick of three). */
 /* A card's image box: Spicetify's readable name where its css-map has one (macOS), else the image's grandparent (#109, #176). */
@@ -2323,10 +2321,15 @@ body:not(.am-np-only,.am-np-blend,.am-np-full) #am-nowplaying.am-np-video .am-np
 #am-video :is(.am-video-close,.am-video-tools button,.am-video-big):active {transform:scale(.92)}
 #am-video :is(.am-video-close,.am-video-tools button) {width:36px;height:36px}
 #am-video :is(.am-video-close,.am-video-tools button) svg {width:16px;height:16px;stroke-width:2.1}
-/* Liquid Glass (as the player): a lens of each size bends the video at the rim (#am-glass-video, -big); the plain blur above stays the fallback. */
-body.am-liquid:not(.am-solid) #am-video :is(.am-video-close,.am-video-tools button) {background:rgb(48 48 48/.28);backdrop-filter:blur(6px) saturate(1.5) url(#am-glass-video);-webkit-backdrop-filter:blur(6px) saturate(1.5) url(#am-glass-video)}
-body.am-liquid:not(.am-solid) #am-video .am-video-big {background:rgb(48 48 48/.28);backdrop-filter:blur(8px) saturate(1.5) url(#am-glass-video-big);-webkit-backdrop-filter:blur(8px) saturate(1.5) url(#am-glass-video-big)}
-body.am-liquid:not(.am-solid) #am-video :is(.am-video-close,.am-video-tools button):is(:hover,:focus-visible),body.am-liquid:not(.am-solid) #am-video .am-video-big:hover {background:rgb(80 80 80/.34)}
+/* Liquid Glass (#am-video.am-video-glass): the player's own glass (theme.js toolbarLens, the round toolbar buttons'
+   state), a face 12px larger than the button under its icon and the hairline, as #am-player's; nothing drawn on top. */
+#am-video.am-video-glass :is(.am-video-close,.am-video-tools button,.am-video-big) {isolation:isolate;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+#am-video.am-video-glass .am-video-tools button {position:relative}
+#am-video .am-video-face {inset:calc(-1 * var(--am-tg-m,0px));z-index:-1}
+#am-video:not(.am-video-glass) :is(.am-video-face,.am-tglass-rim) {display:none}
+#am-video .am-tglass-rim {z-index:-1}
+#am-video.am-video-glass :is(.am-video-close,.am-video-tools button,.am-video-big) svg {filter:drop-shadow(0 1px 2px #0006)}
+#am-video.am-video-glass :is(.am-video-close,.am-video-tools button,.am-video-big):is(:hover,:focus-visible) {--am-tg-glow:.1}
 #am-video .am-video-tools button[hidden] {display:none}
 #am-video .am-video-close {position:absolute;top:56px;left:20px}
 #am-video .am-video-tools {position:absolute;top:56px;right:20px;display:flex;gap:10px}
