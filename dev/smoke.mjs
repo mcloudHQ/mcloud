@@ -4417,13 +4417,19 @@ try {
       await win.hover('#am-traffic .am-traffic-minimize');
       assert.equal(await glyph(), '1,1,1');
       if (shots) await win.screenshot({ path: path.join(shots, 'traffic-lights-hover.png') });
-      // Red closes, yellow minimises, green maximises and restores (its arrows turn inward).
-      await win.click('#am-traffic .am-traffic-close'); await win.click('#am-traffic .am-traffic-minimize'); await win.click('#am-traffic .am-traffic-zoom');
+      // Red closes (or hides to tray when closeToTray is on), yellow minimises, green maximises and restores (its arrows turn inward).
+      await win.click('#am-traffic .am-traffic-close');
+      await win.waitForFunction(() => window.__win.calls.some(c => c[0] === 'close'));
+      await win.click('#am-traffic .am-traffic-minimize'); await win.click('#am-traffic .am-traffic-zoom');
       await win.waitForFunction(() => document.getElementById('am-traffic').classList.contains('am-traffic-max'));
       assert.equal(await win.evaluate(() => getComputedStyle(document.querySelector('#am-traffic .am-traffic-in')).display), 'inline');
       await win.click('#am-traffic .am-traffic-zoom');
       await win.waitForFunction(() => !document.getElementById('am-traffic').classList.contains('am-traffic-max'));
-      assert.deepEqual(await win.evaluate(() => window.__win.calls.filter(c => c[0] === 'close' || c[0] === 'state')), [['close'], ['state', 3], ['state', 2], ['state', 1]]);
+      await win.evaluate(() => { window.__win.closeToTray = true; });
+      await win.click('#am-traffic .am-traffic-close');
+      await win.waitForFunction(() => window.__win.calls.some(c => c[0] === 'state' && c[1] === 4));
+      await win.evaluate(() => { window.__win.closeToTray = false; });
+      assert.deepEqual(await win.evaluate(() => window.__win.calls.filter(c => c[0] === 'close' || c[0] === 'state')), [['close'], ['state', 3], ['state', 2], ['state', 1], ['state', 4]]);
       // Spotify's own calls (its cinema view shows the buttons again when it closes; a zoom sets the strip) keep them hidden.
       await win.evaluate(() => { Spicetify.Platform.NativeAPI.setWindowButtonsVisibility(true); Spicetify.Platform.ControlMessageAPI.setTitlebarHeight(80); });
       assert.deepEqual(await native(), [false, 1, 'none']);
@@ -4465,7 +4471,13 @@ try {
       await win.click('#am-caption .am-caption-minimize'); await win.click('#am-caption .am-caption-zoom');
       await win.waitForFunction(() => document.getElementById('am-caption').classList.contains('am-caption-max'));
       await win.click('#am-caption .am-caption-zoom');
-      assert.deepEqual(await win.evaluate(n => window.__win.calls.slice(n).filter(c => c[0] === 'state'), before), [['state', 3], ['state', 2], ['state', 1]]);
+      await win.click('#am-caption .am-caption-close');
+      await win.waitForFunction(n => window.__win.calls.slice(n).some(c => c[0] === 'close'), before);
+      await win.evaluate(() => { window.__win.closeToTray = true; });
+      await win.click('#am-caption .am-caption-close');
+      await win.waitForFunction(n => window.__win.calls.slice(n).some(c => c[0] === 'state' && c[1] === 4), before);
+      await win.evaluate(() => { window.__win.closeToTray = false; });
+      assert.deepEqual(await win.evaluate(n => window.__win.calls.slice(n).filter(c => c[0] === 'close' || c[0] === 'state'), before), [['state', 3], ['state', 2], ['state', 1], ['close'], ['state', 4]]);
       await win.click('#am-caption .am-caption-more');
       assert.equal(await win.evaluate(() => !document.getElementById('am-popover').hidden && document.getElementById('am-popover').textContent.includes('mcloud')), true);
       await win.keyboard.press('Escape');

@@ -241,7 +241,7 @@
   if (new URLSearchParams(location.search).get('os') === 'windows') {
     Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Spotify/1.3.8.620 Safari/537.36' });
     document.documentElement.classList.add('spotify__os--is-windows', 'spotify__container--is-desktop');
-    const win = window.__win = { calls: [], buttons: true, height: 64, state: 1, subscribers: [] };
+    const win = window.__win = { calls: [], buttons: true, height: 64, state: 1, closeToTray: false, subscribers: [] };
     const strip = document.createElement('div'); strip.id = 'mock-caption';
     strip.innerHTML = '<style>#mock-caption{position:fixed;inset:0 0 auto;z-index:2147483647;pointer-events:none;font:16px "Segoe UI",sans-serif;color:#fff}#mock-caption>div{position:absolute;top:0;display:flex;align-items:center;height:var(--h)}#mock-caption .m{left:12px;width:46px;justify-content:center}#mock-caption .c{right:0}#mock-caption .c span{width:46px;text-align:center}</style><div class="m">…</div><div class="c"><span>─</span><span>☐</span><span>✕</span></div>';
     const draw = () => { strip.style.display = win.buttons && win.height > 1 ? '' : 'none'; strip.style.setProperty('--h', win.height + 'px'); };
@@ -254,7 +254,7 @@
     const ui = new DesktopUpdateUi();
     const windowState = {
       getWindowState: async () => ({ state: win.state }),
-      setWindowState: async ({ state }) => { win.calls.push(['state', state]); if (state !== 3) win.state = state; win.subscribers.forEach(f => f({ state })); return {}; },
+      setWindowState: async ({ state }) => { win.calls.push(['state', state]); if (state !== 3 && state !== 4) win.state = state; win.subscribers.forEach(f => f({ state })); return {}; },
       closeWindow: async () => { win.calls.push(['close']); return {}; },
       focusWindow: async () => ({}),
       subscribeWindowState: (req, f) => { win.subscribers.push(f); return { cancel() {} }; },
@@ -263,6 +263,7 @@
       ControlMessageAPI: { _updateUiClient: ui, setTitlebarHeight: h => ui.updateTitlebarHeight({ height: h }) },
       NativeAPI: { _updateUiClient: ui, setWindowButtonsVisibility: v => ui.setButtonsVisibility({ showButtons: v }) },
       FocusMainWindowAPI: { _windowStateClient: windowState },
+      SettingsAPI: { startupBehaviour: { closeToTray: { getValue: async () => win.closeToTray } } },
     });
   }
   // Home's "New release from …" shelf (HomeV2SpotlightShelf, #199) as Spotify 1.3.6 renders it: a section header with the

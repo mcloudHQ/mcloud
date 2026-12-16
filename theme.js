@@ -516,7 +516,8 @@
   // cinema view) and sets the height of the strip they sit in (updateTitlebarHeight; hidden, the 64px strip still takes
   // the clicks under it, so it goes to 1px). Both calls are wrapped on the client's prototype, so Spotify's own (cinema
   // view, zoom, start-up) keep them hidden; its last height is kept to give back. DesktopWindowState, which Spotify uses
-  // for the mini player (FocusMainWindowAPI._windowStateClient), minimises, maximises and closes the window. The discs
+  // for the mini player (FocusMainWindowAPI._windowStateClient), minimises, maximises, hides to tray (state 4, when
+  // SettingsAPI.startupBehaviour.closeToTray is enabled) and closes the window. The discs
   // are macOS 27's, read off AppKit's own buttons drawn offscreen at 2x: 14px, 23px apart, centred 32px down and 26px in,
   // where Spotify puts them on macOS.
   const trafficApi=()=>{const P=S.Platform||{};return {win:P.FocusMainWindowAPI?._windowStateClient,ui:P.ControlMessageAPI?._updateUiClient||P.NativeAPI?._updateUiClient||P.UpdateAPI?._updateUiClient};};
@@ -532,7 +533,8 @@
   async function trafficAction(kind,event) {
     const {win}=trafficApi();
     try{
-      if(kind==='close')return win?await win.closeWindow({}):window.close();
+      if(kind==='close'){let tray=false;try{tray=!!(await S.Platform?.SettingsAPI?.startupBehaviour?.closeToTray?.getValue?.());}catch{}
+        return win?(tray?await win.setWindowState({state:4}):await win.closeWindow({})):window.close();}
       if(kind==='minimize')return await win?.setWindowState({state:3});
       // Green maximises, as Windows' own button (Alt: full screen, as macOS's Option swaps the two). In full screen it leaves.
       if(document.fullscreenElement)return await document.exitFullscreen();
