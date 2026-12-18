@@ -120,6 +120,8 @@
     back:'<path d="M23.7 5.4 12 12l11.7 6.6zm-11.7 0L.3 12 12 18.6z" fill="currentColor" stroke="none"/>',
     shuffle:'<path d="M1.7 7.08h3.43c5.72 0 8.01 9.84 13.73 9.84h3.43m-3.28-3.28 3.28 3.28-3.28 3.28M1.7 16.92h3.43c2.29 0 4.58-2.46 5.72-4.92m3.43-2.46c1.14-1.64 3.43-2.46 5.72-2.46h2.29m-3.28-3.28 3.28 3.28-3.28 3.28"/>',
     repeat:'<path d="M2.55 12v-1.6a3 3 0 0 1 3-3h15.9m-3.6-3.6 3.6 3.6-3.6 3.6M21.45 12v1.6a3 3 0 0 1-3 3H2.55m3.6 3.6-3.6-3.6 3.6-3.6"/>',
+    // Repeat one (#264): the same loop with Apple's 1 in its top right corner, the upper arrow cut short for it.
+    repeatOne:'<path d="M2.55 12v-1.6a3 3 0 0 1 3-3h9.6m-3.6-3.6 3.6 3.6-3.6 3.6M21.4 14.2a3 3 0 0 1-2.95 2.4H2.55m3.6 3.6-3.6-3.6 3.6-3.6M18.9 4.4l2.5-1.6v7.3"/>',
     lyrics:'<rect x="3" y="3" width="18" height="15" rx="3"/><path d="m8 18 1 4 5-4M8 8h2v4H8M14 8h2v4h-2"/>',
     queue:'<path d="M8 5.6h14M8 12h14M8 18.4h14"/><circle cx="3" cy="5.6" r=".8"/><circle cx="3" cy="12" r=".8"/><circle cx="3" cy="18.4" r=".8"/>',
     volume:'<path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10M20.5 4.5a10.6 10.6 0 0 1 0 15"/>',
@@ -1552,8 +1554,8 @@
   // Connect device). Until playback follows, syncPlayer keeps it; if it has not 1.2s later, the real state shows again.
   let playWant=null,playCheck=0;const play=button(T('Çal','Play'),'play',safe(()=>{playWant=!S.Player.isPlaying();const result=S.Player.togglePlay();showPlaying(playWant);clearTimeout(playCheck);playCheck=setTimeout(()=>{playWant=null;syncPlayer();},1200);return result;}),'am-play');
   const next=button(T('Sonraki parça','Next'),'next',safe(()=>S.Player.next()));
-  const repeat=button(T('Yinele','Repeat'),'repeat',safe(()=>S.Player.toggleRepeat()),'am-dim');controls.append(shuffle,back,play,next,repeat);
-  playerButton(shuffle,'shuffle');playerButton(back,'previous',T('Önceki','Previous'));playerButton(next,'next',T('Sonraki','Next'));playerButton(repeat,'repeat');play.dataset.amLocked='play';
+  const repeat=button(T('Yinele','Repeat'),'repeat',safe(()=>{S.Player.toggleRepeat();setTimeout(syncPlayer,150);}),'am-dim');controls.append(shuffle,back,play,next,repeat);
+  playerButton(shuffle,'shuffle');playerButton(back,'previous',T('Önceki','Previous'));playerButton(next,'next',T('Sonraki','Next'));playerButton(repeat,'repeat',T('Yinele','Repeat'));play.dataset.amLocked='play';
   // Podcasts, as Apple Podcasts' player: back 15 and forward 30 seconds in place of previous and next, no shuffle or
   // repeat, and the playback speed beside the other buttons (Spotify's steps). syncPlayer marks an episode (am-episode).
   // The number sits in the middle of the arrow's circle (centre 12, 12.5).
@@ -3006,12 +3008,16 @@
   }
   let previousTrack='',previousPlaying=null;
   function showPlaying(playing){if(playing===previousPlaying)return;previousPlaying=playing;play.innerHTML=svg(playing?'pause':'play');play.setAttribute('aria-label',playing?T('Duraklat','Pause'):T('Çal','Play'));play.title=playing?T('Duraklat','Pause'):T('Çal','Play');}
+  // Spotify's repeat mode: 0 off, 1 the context, 2 the song, which gets its own glyph and name (#264).
+  let repeatMode=null;
+  function showRepeat(mode){if(mode===repeatMode)return;repeatMode=mode;const one=mode===2,label=one?T('Şarkıyı Yinele','Repeat One'):T('Yinele','Repeat');
+    repeat.innerHTML=svg(one?'repeatOne':'repeat');repeat.title=label;repeat.setAttribute('aria-label',label);repeat.setAttribute('aria-pressed',String(!!mode));repeat.classList.toggle('am-active',!!mode);}
   function syncPlayer() {
     if(document.hidden||!S.Player.origin?._state) return;
     syncEntityPlaying();
     const playing=isPlaying();if(playWant===null||playing===playWant){playWant=null;showPlaying(playing);}
-    shuffle.classList.toggle('am-active',!!S.Player.getShuffle());repeat.classList.toggle('am-active',!!S.Player.getRepeat());
-    setAttributeIfChanged(shuffle,'aria-pressed',String(!!S.Player.getShuffle()));setAttributeIfChanged(repeat,'aria-pressed',String(!!S.Player.getRepeat()));
+    shuffle.classList.toggle('am-active',!!S.Player.getShuffle());showRepeat(Number(S.Player.getRepeat())||0);
+    setAttributeIfChanged(shuffle,'aria-pressed',String(!!S.Player.getShuffle()));
     const level=S.Player.getVolume();if(volume.value!==String(level)){volume.value=String(level);renderVolume(level);if(level>0)unmutedVolume=level;}
     if(!dragging)renderProgress(S.Player.getProgressPercent()||0,false);
     const liked=!!S.Player.getHeart?.();
@@ -4869,6 +4875,8 @@
   function mixName(img) {
     const own=img.closest('.am-card,.am-top-open'),row=!own&&img.closest('#search-dropdown [role="row"]');
     if(own||row)return (own?own.title:row.querySelector('[id$="-title"]')?.textContent)?.trim()||'';
+    // A list row (Recents, #263) names itself in its title; the only link in it is the owner's.
+    const listRow=img.closest('[data-encore-id="listRow"]');if(listRow)return listRow.querySelector('[data-encore-id="listRowTitle"]')?.textContent.trim()||'';
     const card=img.closest('[data-encore-id="card"]'),page=!card&&img.closest('[data-testid="playlist-page"]');
     if(card||page)return (card?card.querySelector('[data-encore-id="cardTitle"]'):page.querySelector('h1'))?.textContent.trim()||'';
     for(let node=img.parentElement,i=0;node&&i<5;node=node.parentElement,i++)for(const a of node.querySelectorAll('a[href]')){const text=(a.title||a.textContent).trim();if(text)return text;}

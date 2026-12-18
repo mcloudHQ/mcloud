@@ -2740,6 +2740,8 @@ body.am-home-apple .am-native-main [data-am-shortcut]:is(:hover,:focus-within) .
 .am-mix-ready[data-am-mix-style] {container-type:inline-size;overflow:hidden;border-radius:var(--am-mix-radius,8px)}
 .am-mix-ready[data-am-mix-style] img {opacity:0!important}
 .am-card-art.am-mix-ready[data-am-mix-style] {position:relative}
+/* A list row's artwork (Recents, #263) sits in static boxes up to the row itself, which the cover then filled. */
+[data-encore-id="listRow"] .am-mix-ready[data-am-mix-style] {position:relative}
 /* Spotify hides a mix card's title (height 0, transparent text) since its image carries the name; Apple names every
    card under its artwork, whatever the cover says. */
 /* A mix card's title shows from its first frame, not once the cover is redrawn: Spotify hides it (height:0 inline) and

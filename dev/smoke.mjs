@@ -3893,6 +3893,33 @@ try {
     }, pick), ['Chill Mix', true, '"Chill Mix"', 'station', true, true, '1+2', true, 2, 'station', true, true, true]);
   });
 
+  // Recents' rows (#263): the artwork sits in static boxes, so the drawn cover filled the whole row, and the row's only
+  // link is the owner's, so the cover had no name.
+  await check('a mix cover in a list row keeps to its artwork and takes the row\'s title (#263)', async () => {
+    assert.deepEqual(await page.evaluate(async () => {
+      const s = document.createElement('section');
+      s.innerHTML = '<div data-encore-id="listRow" role="group" style="position:relative;width:700px;height:72px;display:flex"><div><div><div><div><div style="width:64px;height:64px"><img alt="" style="width:64px;height:64px" src="https://pickasso.spotifycdn.com/image/ab67c0de0000deef/dt/v1/img/repeat/or/en"></div></div></div></div></div><div><p data-encore-id="listRowTitle">On Repeat</p><p data-encore-id="listRowSubtitle">Playlist • <a href="/user/spotify">Spotify</a></p></div></div>';
+      document.querySelector('.am-native-main main').prepend(s);
+      const box = s.querySelector('img').parentElement;
+      for (let i = 0; i < 150 && !box.classList.contains('am-mix-ready'); i++) await new Promise(r => setTimeout(r, 20));
+      const cover = getComputedStyle(box, '::before'), out = [box.classList.contains('am-mix-ready'), box.dataset.amMix, cover.width, cover.height];
+      s.remove(); return out;
+    }), [true, 'On Repeat', '64px', '64px']);
+  });
+
+  await check('repeat one has its own glyph and name, apart from repeat (#264)', async () => {
+    const states = await page.evaluate(async () => {
+      const b = document.querySelector('#am-player [data-am-button="repeat"]'), out = [], start = window.__mockState.repeat; window.__mockState.repeat = 0; window.__firePlayer('onplaypause');
+      for (let i = 0; i < 4; i++) { out.push([b.innerHTML, b.getAttribute('aria-label'), b.getAttribute('aria-pressed'), b.classList.contains('am-active')]); b.click(); await new Promise(r => setTimeout(r, 250)); }
+      window.__mockState.repeat = start; window.__firePlayer('onplaypause'); return out;
+    });
+    const [off, all, one, again] = states;
+    assert.deepEqual([off[2], all[2], one[2]], ['false', 'true', 'true']);
+    assert.deepEqual([off[3], all[3], one[3]], [false, true, true]);
+    assert.equal(off[0], all[0]); assert.notEqual(one[0], all[0]); assert.notEqual(one[1], all[1]);
+    assert.deepEqual(again, off);
+  });
+
   // "This Is" playlists whose cover Spotify's editors uploaded (i.scdn.co ab67706f…) name no artist in the URL (#228):
   // a Spotify-owned one takes its most frequent artist and Apple's Essentials band, as generated ones do; a user's
   // playlist with an uploaded cover and the same kind of name keeps its own.
