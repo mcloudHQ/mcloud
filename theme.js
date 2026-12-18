@@ -227,7 +227,9 @@
   // Spicetify's Player.isPlaying throws while its player state is being built (seen at boot with the Now Playing pane
   // shown: its tick ran before Spotify's player had a state, which aborted the rest of the theme's start).
   const isPlaying=()=>{try{return !!S.Player.isPlaying?.();}catch{return false;}};
-  const accents={red:[T('Kırmızı','Red'),'#fa2d48','#fa4662'],pink:[T('Pembe','Pink'),'#ff375f','#ff5c7c'],orange:[T('Turuncu','Orange'),'#ff9f0a','#ffb340'],yellow:[T('Sarı','Yellow'),'#ffd60a','#ffe04d'],green:[T('Yeşil','Green'),'#30d158','#5ade7a'],teal:[T('Turkuaz','Teal'),'#40c8e0','#6dd6ea'],blue:[T('Mavi','Blue'),'#0a84ff','#409cff'],purple:[T('Mor','Purple'),'#bf5af2','#cf7ff5'],spotify:[T('Spotify Yeşili','Spotify Green'),'#1ed760','#3be477']};
+  const accents={red:[T('Kırmızı','Red'),'#fa2d48','#fa4662'],pink:[T('Pembe','Pink'),'#ff375f','#ff5c7c'],orange:[T('Turuncu','Orange'),'#ff9f0a','#ffb340'],yellow:[T('Sarı','Yellow'),'#ffd60a','#ffe04d'],green:[T('Yeşil','Green'),'#30d158','#5ade7a'],teal:[T('Turkuaz','Teal'),'#40c8e0','#6dd6ea'],blue:[T('Mavi','Blue'),'#0a84ff','#409cff'],purple:[T('Mor','Purple'),'#bf5af2','#cf7ff5'],spotify:[T('Spotify Yeşili','Spotify Green'),'#1ed760','#3be477'],
+    // Monochrome: white in dark, black in light (user.css, body.am-accent-mono); the fourth value is its swatch.
+    mono:[T('Siyah-Beyaz','Monochrome'),'#ffffff','#ededed','linear-gradient(135deg,#000 50%,#fff 50%)']};
   if(!accents[settings.accent])settings.accent='red';
   // Saved values of settings this build does not define (a newer or older build's) are kept, read again at each save so
   // a key removed meanwhile stays removed.
@@ -236,6 +238,7 @@
     const [,accent,focus]=accents[settings.accent];
     document.documentElement.style.setProperty('--am-accent',accent);
     document.documentElement.style.setProperty('--am-accent-focus',focus);
+    document.body.classList.toggle('am-accent-mono',settings.accent==='mono');
     document.body.classList.toggle('am-no-artwork',!settings.artwork);
     // The Liquid Glass setting is the player's (#137): the toolbar, menus and arrows keep their glass; Eco turns all of it off.
     document.body.classList.add('am-liquid');document.body.classList.toggle('am-liquid-player',settings.liquid);
@@ -280,7 +283,7 @@
     const C={edge:'#1f5c63',sun:'#ef6a4f',band:'#163f45',main:'#8a3b33',deep:'#3b1a17',apple:'#1c4a50',sky:'#7fb8d6',rose:'#e48aa6'};
     // Palettes as attributes: A follows the appearance, W is ink on a coloured fill, D and L are fixed dark and light.
     const A={pg:'class="pg"',sd:'class="sd"',1:'class="a1"',2:'class="a2"',3:'class="a3"'},W={1:'fill="#ffffffdc"',2:'fill="#ffffff85"',3:'fill="#ffffff26"'};
-    const D={pg:'fill="#1e1e1e"',sd:'fill="#2a2a2a"',1:'fill="#ffffffd0"',2:'fill="#ffffff70"',3:'fill="#ffffff1c"'},L={pg:'fill="#fff"',sd:'fill="#f0f0f0"',1:'fill="#000000c4"',2:'fill="#00000063"',3:'fill="#00000014"'};
+    const D={pg:'fill="#1e1e1e"',sd:'fill="#2a2a2a"',1:'fill="#ffffffd0"',2:'fill="#ffffff70"',3:'fill="#ffffff1c"',ac:'class="ac am-mini-dark"'},L={pg:'fill="#fff"',sd:'fill="#f0f0f0"',1:'fill="#000000c4"',2:'fill="#00000063"',3:'fill="#00000014"',ac:'class="ac am-mini-light"'};
     const r=(x,y,w,h,rx,a)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}"${rx?` rx="${rx}"`:''} ${a}/>`;
     const line=(x,y,w,P,k,h=2.2)=>r(x,y,w,h,h/2,P[k]);
     const cover=(x,y,s,rx=2)=>r(x,y,s,s,rx,`fill="${C.edge}"`)+`<circle cx="${x+s/2}" cy="${y+s*.5}" r="${s*.26}" fill="${C.sun}"/>`+r(x,y+s*.8,s,s*.2,0,`fill="${C.band}"`);
@@ -294,7 +297,7 @@
     function win(P,np){
       const w=np?68:100,cards=[30,48,66].filter(x=>x+15<=w);
       let s=r(0,0,104,66,0,P.pg)+r(0,0,24,66,0,P.sd)+r(24,0,.5,66,0,P[3])+['#ff5f57','#febc2e','#28c840'].map((c,i)=>`<circle cx="${4.5+i*3.6}" cy="4.5" r="1.25" fill="${c}"/>`).join('');
-      s+=r(3,11,18,4.6,1.8,'class="ac"')+[19,24,29,37,42,47,52].map((y,i)=>line(5,y,[12,9,13,10,14,8,11][i],P,i<3?1:2,1.8)).join('');
+      s+=r(3,11,18,4.6,1.8,P.ac||'class="ac"')+[19,24,29,37,42,47,52].map((y,i)=>line(5,y,[12,9,13,10,14,8,11][i],P,i<3?1:2,1.8)).join('');
       s+=line(30,7,20,P,1,3)+cards.map((x,i)=>i?r(x,13,15,15,2,P[3]):cover(x,13,15)).join('')+cards.map(x=>line(x,30.5,11,P,2,1.6)).join('');
       s+=cards.map((x,i)=>r(x,35,15,15,2,P[3])).join('');
       s+=r(np==='docked'?28:34,56,np==='docked'?40:52,7.5,3.75,P[3])+cover(np==='docked'?30:36,57.2,5,1)+line(np==='docked'?37:43,59,14,P,1,1.6);
@@ -390,7 +393,7 @@
   function setAccent(key){setSetting('accent',key);}
   defineSetting({key:'lang',group:'general',section:' ',label:T('Dil','Language'),type:'choice',default:'auto',reload:true,
     options:[['auto',T('Spotify ile aynı','Same as Spotify')],['en','English'],['tr','Türkçe']],note:T('Değişince Spotify yeniden yüklenir.','Spotify reloads when this changes.')});
-  defineSetting({key:'accent',group:'general',rank:-2,label:T('Vurgu rengi','Accent colour'),type:'choice',default:'red',style:'swatches',options:Object.entries(accents).map(([key,[label,color]])=>[key,label,color])});
+  defineSetting({key:'accent',group:'general',rank:-2,label:T('Vurgu rengi','Accent colour'),type:'choice',default:'red',style:'swatches',options:Object.entries(accents).map(([key,[label,color,,swatch]])=>[key,label,swatch||color])});
   // The value shown is the mode in effect: reduced transparency in the OS keeps Eco whatever is picked.
   defineSetting({key:'glass',group:'general',rank:-1,label:T('Cam efekti','Glass effect'),type:'choice',default:'balanced',style:'segmented',
     options:[['full',T('Tam','Full')],['balanced',T('Dengeli','Balanced')],['light',T('Hafif','Light')],['eco',T('Eko','Eco')]],value:()=>reducedTransparency.matches?'eco':settings.optimized?'light':settings.glass,dim:()=>!!settings.optimized,
@@ -429,7 +432,7 @@
   const isLight=()=>settings.appearance==='light';
   // Light accents: Music's own KeyColor for red (its asset catalog: #fa233b in light, #fa2d48 in dark), the others
   // NSColor's system colours resolved under aqua on macOS 27; Spotify green from its light Encore sets.
-  const lightAccents={red:'#fa233b',pink:'#ff2d55',orange:'#ff8d28',yellow:'#ffcc00',green:'#34c759',teal:'#00c3d0',blue:'#0088ff',purple:'#cb30e0',spotify:'#169f47'};
+  const lightAccents={red:'#fa233b',pink:'#ff2d55',orange:'#ff8d28',yellow:'#ffcc00',green:'#34c759',teal:'#00c3d0',blue:'#0088ff',purple:'#cb30e0',spotify:'#169f47',mono:'#000000'};
   // Glass tones by luminance (0, 32, … 255 -> output), research/issue74: Music's own window launched light and focused
   // (2x captures). The play bar 108 + .56 L (over flat tiles L131 -> 183, L139 -> 186, over white 249-253, over its dark
   // artist page ~110); a song's menu 170 + .34 L (over white 253, over its queue panel 240, darker artwork 197-218).
@@ -2125,9 +2128,9 @@
       if(entry==='-'){popover.append(el('div','am-popover-separator'));continue;}
       if(entry.swatches){
         const row=el('div','am-popover-swatches');
-        for(const [key,[label,color]] of Object.entries(accents)){
+        for(const [key,[label,color,,fill]] of Object.entries(accents)){
           const swatch=el('button','am-swatch');swatch.type='button';swatch.title=label;swatch.setAttribute('aria-label',T('Vurgu rengi: ','Accent colour: ')+label);
-          swatch.style.background=color;swatch.classList.toggle('am-selected',settings.accent===key);
+          swatch.style.background=fill||color;swatch.classList.toggle('am-selected',settings.accent===key);
           swatch.onclick=()=>{setAccent(key);row.querySelectorAll('.am-swatch').forEach(n=>n.classList.toggle('am-selected',n===swatch));};
           row.append(swatch);
         }

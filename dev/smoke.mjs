@@ -3479,6 +3479,16 @@ try {
     await page.waitForFunction(() => document.querySelector('#mock-show-bar > .am-podcast-play:first-child')?.textContent === 'Son Bölüm' && document.body.matches('.am-podcast-page.am-show-page:not(.am-episode-page)'));
     await page.evaluate(() => document.querySelector('#mock-show-bar .am-podcast-play').click());
     assert.equal(await page.evaluate(() => window.__playedUri), 'spotify:episode:latest');
+    // Spotify 1.3.9's show header: the colour under a hashed class, an empty first column (the sticky title's sentinel, so
+    // it stays rendered) and the artwork; and episode rows with and without the explicit mark.
+    assert.deepEqual(await page.evaluate(() => {
+      const row = mark => `<li><hr><div data-testid="episode-0"><div data-encore-id="listRow"><div></div><div><div><a data-encore-id="listRowTitle">Title</a></div></div><div><div><p data-encore-id="listRowDetails">About</p><div>${mark}<div><p>Dec 9</p><p>1 hr 57 min</p></div></div></div></div><div><div></div></div></div></div></li>`;
+      document.getElementById('mock-show-bar').insertAdjacentHTML('beforebegin', `<section id="mock-show"><div data-testid="entity-header" style="display:flex"><div id="mock-wash" style="--background-base:#003d00;position:absolute;inset:0"></div><div class="main-entityHeader-contentWrapper" style="display:flex"><div id="mock-sentinel"></div><button class="main-entityHeader-imageContainer"></button></div></div><ul style="width:600px;margin:0;padding:0;list-style:none">${row('')}${row('<div><span data-encore-id="tagIcon" style="width:12px"></span></div>')}</ul></section>`);
+      const $ = s => document.querySelector('#mock-show ' + s), x = n => n.getBoundingClientRect().x, left = x($('.main-entityHeader-contentWrapper')), rows = [...document.querySelectorAll('#mock-show li')];
+      const out = [getComputedStyle($('#mock-wash')).display, getComputedStyle($('#mock-sentinel')).display, x($('.main-entityHeader-imageContainer')) - left, ...rows.map(r => Math.round(x([...r.querySelectorAll('p')].find(p => p.textContent === 'Dec 9')) - x(r.querySelector('hr')) + parseFloat(getComputedStyle(r.querySelector('hr')).marginLeft)))];
+      document.getElementById('mock-show').remove();
+      return out;
+    }), ['none', 'block', 0, 0, 18]);
     await settings.pick('podcastStyle', 'Spotify');
     assert.deepEqual(await page.evaluate(() => [document.body.matches('.am-podcast-page, .am-show-page'), !!document.querySelector('.am-podcast-play')]), [false, false]);
     await settings.pick('podcastStyle', 'Apple Podcasts');
@@ -3891,6 +3901,33 @@ try {
         song.dataset.amMixStyle, song.classList.contains('am-mix-trio'), />Ra</.test(decodeURIComponent(song.style.getPropertyValue('--am-mix-photo'))), />Re</.test(decodeURIComponent(song.style.getPropertyValue('--am-mix-photo2')))];
       d.remove();s.remove();return out;
     }, pick), ['Chill Mix', true, '"Chill Mix"', 'station', true, true, '1+2', true, 2, 'station', true, true, true]);
+  });
+
+  // The Monochrome accent is white in dark and black in light, so what sits on an accent fill flips with it, also in the
+  // regions that stay dark in light mode (Now Playing over its artwork, the previews).
+  await check('the Monochrome accent: white in dark, black in light, readable on its own fill', async () => {
+    const read = () => page.evaluate(() => {
+      const probe = cls => { const box = document.createElement('div'), fill = document.createElement('button'); box.className = cls; fill.className = 'am-edit-save'; box.append(fill); document.body.append(box); const c = getComputedStyle(fill), out = [c.backgroundColor, c.color]; box.remove(); return out; };
+      const on = document.createElement('button'); on.className = 'am-settings-switch'; on.setAttribute('aria-checked', 'true'); document.body.append(on);
+      const knob = getComputedStyle(on, '::after').backgroundColor; on.remove();
+      return { page: probe(''), dark: probe('am-scheme-dark'), knob, nav: getComputedStyle(document.querySelector('#am-sidebar .am-nav-row svg')).color };
+    });
+    const saved = await page.evaluate(() => localStorage.getItem('mcloud:settings')), W = 'rgb(255, 255, 255)', B = 'rgb(0, 0, 0)';
+    const choose = (key, value) => page.click(`#am-settings [data-key="${key}"] .am-settings-option[data-value="${value}"]`);
+    const was = JSON.parse(saved || '{}');
+    if (!await page.locator('#am-settings').count()) await page.evaluate(() => window.__menuItems.find(i => /^mcloud/.test(i.name)).onClick());
+    await page.click('#am-settings .am-settings-tab:has-text("Genel")');
+    await choose('appearance', 'dark'); await choose('accent', 'mono');
+    assert.deepEqual(await read(), { page: [W, B], dark: [W, B], knob: B, nav: W });
+    await choose('appearance', 'light');
+    assert.deepEqual(await read(), { page: [B, W], dark: [W, B], knob: W, nav: B });
+    assert.deepEqual(await page.evaluate(() => ['dark', 'light'].map(m => getComputedStyle(document.querySelector(`#am-settings [data-key="appearance"] [data-value="${m}"] .ac`)).fill)), [W, B]);
+    shots && await page.locator('#am-settings [data-key="appearance"]').screenshot({ path: path.join(shots, 'mono-appearance.png') });
+    // The other accents keep white on their fill in both.
+    await choose('accent', 'red');
+    const red = await read(); assert.deepEqual([red.page[1], red.dark[1], red.knob], [W, W, W]);
+    await choose('appearance', was.appearance || 'dark'); await choose('accent', was.accent || 'red');
+    await page.keyboard.press('Escape');
   });
 
   // "This Is" playlists whose cover Spotify's editors uploaded (i.scdn.co ab67706f…) name no artist in the URL (#228):
