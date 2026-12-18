@@ -1,11 +1,11 @@
-/* AppleMusicMac 2.10. Local theme UI; no remote scripts or credentials. */
+/* AppleMusicMac 2.11. Local theme UI; no remote scripts or credentials. */
 (async () => {
   if (window.__appleMusicMac) return;
   window.__appleMusicMac = true;
   // Marketplace loads theme.js and user.css from GitHub Pages. Its deploy (.github/workflows/pages.yml) writes the
   // commit here and on both files' first line; jsDelivr and local copies keep 'dev'.
-  // VERSION follows the comment on the first line (bump both); the settings window shows it.
-  const VERSION = '2.10';
+  // VERSION follows the comment on the first line (bump both); the settings window shows it. Its notes: releaseNotes().
+  const VERSION = '2.11';
   const BUILD = 'dev', REPO = 'mcloudHQ/mcloud', PAGES = 'https://mcloudhq.github.io/mcloud/';
   const pages = window.__amPages = { build: BUILD };
   // Installs made before Pages stored jsDelivr @main URLs (or raw ones Marketplace sends to jsDelivr). Marketplace
@@ -120,6 +120,8 @@
     back:'<path d="M23.7 5.4 12 12l11.7 6.6zm-11.7 0L.3 12 12 18.6z" fill="currentColor" stroke="none"/>',
     shuffle:'<path d="M1.7 7.08h3.43c5.72 0 8.01 9.84 13.73 9.84h3.43m-3.28-3.28 3.28 3.28-3.28 3.28M1.7 16.92h3.43c2.29 0 4.58-2.46 5.72-4.92m3.43-2.46c1.14-1.64 3.43-2.46 5.72-2.46h2.29m-3.28-3.28 3.28 3.28-3.28 3.28"/>',
     repeat:'<path d="M2.55 12v-1.6a3 3 0 0 1 3-3h15.9m-3.6-3.6 3.6 3.6-3.6 3.6M21.45 12v1.6a3 3 0 0 1-3 3H2.55m3.6 3.6-3.6-3.6 3.6-3.6"/>',
+    // Repeat one (#264): the same loop with Apple's 1 in its top right corner, the upper arrow cut short for it.
+    repeatOne:'<path d="M2.55 12v-1.6a3 3 0 0 1 3-3h9.6m-3.6-3.6 3.6 3.6-3.6 3.6M21.4 14.2a3 3 0 0 1-2.95 2.4H2.55m3.6 3.6-3.6-3.6 3.6-3.6M18.9 4.4l2.5-1.6v7.3"/>',
     lyrics:'<rect x="3" y="3" width="18" height="15" rx="3"/><path d="m8 18 1 4 5-4M8 8h2v4H8M14 8h2v4h-2"/>',
     queue:'<path d="M8 5.6h14M8 12h14M8 18.4h14"/><circle cx="3" cy="5.6" r=".8"/><circle cx="3" cy="12" r=".8"/><circle cx="3" cy="18.4" r=".8"/>',
     volume:'<path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10M20.5 4.5a10.6 10.6 0 0 1 0 15"/>',
@@ -141,6 +143,7 @@
     friends:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17.2" cy="9" r="2.6"/><path d="M16 14.1a5.5 5.5 0 0 1 5.4 5.9"/>',
     devices:'<path d="M7 17H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="m12 15 5 6H7z" fill="currentColor"/>',
     // Settings tabs: SF Symbols' gearshape, paintpalette and sidebar.left, redrawn.
+    sparkle:'<path d="M12 3c1 5.3 3.7 8 9 9-5.3 1-8 3.7-9 9-1-5.3-3.7-8-9-9 5.3-1 8-3.7 9-9z"/>',
     gear:'<circle cx="12" cy="12" r="3"/><path d="M9.83 5.13l.42-2.57h3.5l.42 2.57a7.2 7.2 0 0 1 1.15.48l2.12-1.52 2.47 2.47-1.52 2.12a7.2 7.2 0 0 1 .48 1.15l2.57.42v3.5l-2.57.42a7.2 7.2 0 0 1-.48 1.15l1.52 2.12-2.47 2.47-2.12-1.52a7.2 7.2 0 0 1-1.15.48l-.42 2.57h-3.5l-.42-2.57a7.2 7.2 0 0 1-1.15-.48l-2.12 1.52-2.47-2.47 1.52-2.12a7.2 7.2 0 0 1-.48-1.15l-2.57-.42v-3.5l2.57-.42a7.2 7.2 0 0 1 .48-1.15L4.09 6.56l2.47-2.47 2.12 1.52a7.2 7.2 0 0 1 1.15-.48z"/>',
     paint:'<path d="M12 3a9 9 0 0 0 0 18c1.4 0 2-.9 2-1.8 0-1.3-1-1.7-1-2.8 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor" stroke="none"/><circle cx="10" cy="7" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.5" cy="7" r="1.2" fill="currentColor" stroke="none"/><circle cx="17.3" cy="10.5" r="1.2" fill="currentColor" stroke="none"/>',
     filter:'<path d="M4 7h16M7 12h10M10 17h4"/>',
@@ -227,7 +230,9 @@
   // Spicetify's Player.isPlaying throws while its player state is being built (seen at boot with the Now Playing pane
   // shown: its tick ran before Spotify's player had a state, which aborted the rest of the theme's start).
   const isPlaying=()=>{try{return !!S.Player.isPlaying?.();}catch{return false;}};
-  const accents={red:[T('Kırmızı','Red'),'#fa2d48','#fa4662'],pink:[T('Pembe','Pink'),'#ff375f','#ff5c7c'],orange:[T('Turuncu','Orange'),'#ff9f0a','#ffb340'],yellow:[T('Sarı','Yellow'),'#ffd60a','#ffe04d'],green:[T('Yeşil','Green'),'#30d158','#5ade7a'],teal:[T('Turkuaz','Teal'),'#40c8e0','#6dd6ea'],blue:[T('Mavi','Blue'),'#0a84ff','#409cff'],purple:[T('Mor','Purple'),'#bf5af2','#cf7ff5'],spotify:[T('Spotify Yeşili','Spotify Green'),'#1ed760','#3be477']};
+  const accents={red:[T('Kırmızı','Red'),'#fa2d48','#fa4662'],pink:[T('Pembe','Pink'),'#ff375f','#ff5c7c'],orange:[T('Turuncu','Orange'),'#ff9f0a','#ffb340'],yellow:[T('Sarı','Yellow'),'#ffd60a','#ffe04d'],green:[T('Yeşil','Green'),'#30d158','#5ade7a'],teal:[T('Turkuaz','Teal'),'#40c8e0','#6dd6ea'],blue:[T('Mavi','Blue'),'#0a84ff','#409cff'],purple:[T('Mor','Purple'),'#bf5af2','#cf7ff5'],spotify:[T('Spotify Yeşili','Spotify Green'),'#1ed760','#3be477'],
+    // Monochrome: white in dark, black in light (user.css, body.am-accent-mono); the fourth value is its swatch.
+    mono:[T('Siyah-Beyaz','Monochrome'),'#ffffff','#ededed','linear-gradient(135deg,#000 50%,#fff 50%)']};
   if(!accents[settings.accent])settings.accent='red';
   // Saved values of settings this build does not define (a newer or older build's) are kept, read again at each save so
   // a key removed meanwhile stays removed.
@@ -236,6 +241,7 @@
     const [,accent,focus]=accents[settings.accent];
     document.documentElement.style.setProperty('--am-accent',accent);
     document.documentElement.style.setProperty('--am-accent-focus',focus);
+    document.body.classList.toggle('am-accent-mono',settings.accent==='mono');
     document.body.classList.toggle('am-no-artwork',!settings.artwork);
     // The Liquid Glass setting is the player's (#137): the toolbar, menus and arrows keep their glass; Eco turns all of it off.
     document.body.classList.add('am-liquid');document.body.classList.toggle('am-liquid-player',settings.liquid);
@@ -280,7 +286,7 @@
     const C={edge:'#1f5c63',sun:'#ef6a4f',band:'#163f45',main:'#8a3b33',deep:'#3b1a17',apple:'#1c4a50',sky:'#7fb8d6',rose:'#e48aa6'};
     // Palettes as attributes: A follows the appearance, W is ink on a coloured fill, D and L are fixed dark and light.
     const A={pg:'class="pg"',sd:'class="sd"',1:'class="a1"',2:'class="a2"',3:'class="a3"'},W={1:'fill="#ffffffdc"',2:'fill="#ffffff85"',3:'fill="#ffffff26"'};
-    const D={pg:'fill="#1e1e1e"',sd:'fill="#2a2a2a"',1:'fill="#ffffffd0"',2:'fill="#ffffff70"',3:'fill="#ffffff1c"'},L={pg:'fill="#fff"',sd:'fill="#f0f0f0"',1:'fill="#000000c4"',2:'fill="#00000063"',3:'fill="#00000014"'};
+    const D={pg:'fill="#1e1e1e"',sd:'fill="#2a2a2a"',1:'fill="#ffffffd0"',2:'fill="#ffffff70"',3:'fill="#ffffff1c"',ac:'class="ac am-mini-dark"'},L={pg:'fill="#fff"',sd:'fill="#f0f0f0"',1:'fill="#000000c4"',2:'fill="#00000063"',3:'fill="#00000014"',ac:'class="ac am-mini-light"'};
     const r=(x,y,w,h,rx,a)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}"${rx?` rx="${rx}"`:''} ${a}/>`;
     const line=(x,y,w,P,k,h=2.2)=>r(x,y,w,h,h/2,P[k]);
     const cover=(x,y,s,rx=2)=>r(x,y,s,s,rx,`fill="${C.edge}"`)+`<circle cx="${x+s/2}" cy="${y+s*.5}" r="${s*.26}" fill="${C.sun}"/>`+r(x,y+s*.8,s,s*.2,0,`fill="${C.band}"`);
@@ -294,7 +300,7 @@
     function win(P,np){
       const w=np?68:100,cards=[30,48,66].filter(x=>x+15<=w);
       let s=r(0,0,104,66,0,P.pg)+r(0,0,24,66,0,P.sd)+r(24,0,.5,66,0,P[3])+['#ff5f57','#febc2e','#28c840'].map((c,i)=>`<circle cx="${4.5+i*3.6}" cy="4.5" r="1.25" fill="${c}"/>`).join('');
-      s+=r(3,11,18,4.6,1.8,'class="ac"')+[19,24,29,37,42,47,52].map((y,i)=>line(5,y,[12,9,13,10,14,8,11][i],P,i<3?1:2,1.8)).join('');
+      s+=r(3,11,18,4.6,1.8,P.ac||'class="ac"')+[19,24,29,37,42,47,52].map((y,i)=>line(5,y,[12,9,13,10,14,8,11][i],P,i<3?1:2,1.8)).join('');
       s+=line(30,7,20,P,1,3)+cards.map((x,i)=>i?r(x,13,15,15,2,P[3]):cover(x,13,15)).join('')+cards.map(x=>line(x,30.5,11,P,2,1.6)).join('');
       s+=cards.map((x,i)=>r(x,35,15,15,2,P[3])).join('');
       s+=r(np==='docked'?28:34,56,np==='docked'?40:52,7.5,3.75,P[3])+cover(np==='docked'?30:36,57.2,5,1)+line(np==='docked'?37:43,59,14,P,1,1.6);
@@ -390,7 +396,7 @@
   function setAccent(key){setSetting('accent',key);}
   defineSetting({key:'lang',group:'general',section:' ',label:T('Dil','Language'),type:'choice',default:'auto',reload:true,
     options:[['auto',T('Spotify ile aynı','Same as Spotify')],['en','English'],['tr','Türkçe']],note:T('Değişince Spotify yeniden yüklenir.','Spotify reloads when this changes.')});
-  defineSetting({key:'accent',group:'general',rank:-2,label:T('Vurgu rengi','Accent colour'),type:'choice',default:'red',style:'swatches',options:Object.entries(accents).map(([key,[label,color]])=>[key,label,color])});
+  defineSetting({key:'accent',group:'general',rank:-2,label:T('Vurgu rengi','Accent colour'),type:'choice',default:'red',style:'swatches',options:Object.entries(accents).map(([key,[label,color,,swatch]])=>[key,label,swatch||color])});
   // The value shown is the mode in effect: reduced transparency in the OS keeps Eco whatever is picked.
   defineSetting({key:'glass',group:'general',rank:-1,label:T('Cam efekti','Glass effect'),type:'choice',default:'balanced',style:'segmented',
     options:[['full',T('Tam','Full')],['balanced',T('Dengeli','Balanced')],['light',T('Hafif','Light')],['eco',T('Eko','Eco')]],value:()=>reducedTransparency.matches?'eco':settings.optimized?'light':settings.glass,dim:()=>!!settings.optimized,
@@ -429,7 +435,7 @@
   const isLight=()=>settings.appearance==='light';
   // Light accents: Music's own KeyColor for red (its asset catalog: #fa233b in light, #fa2d48 in dark), the others
   // NSColor's system colours resolved under aqua on macOS 27; Spotify green from its light Encore sets.
-  const lightAccents={red:'#fa233b',pink:'#ff2d55',orange:'#ff8d28',yellow:'#ffcc00',green:'#34c759',teal:'#00c3d0',blue:'#0088ff',purple:'#cb30e0',spotify:'#169f47'};
+  const lightAccents={red:'#fa233b',pink:'#ff2d55',orange:'#ff8d28',yellow:'#ffcc00',green:'#34c759',teal:'#00c3d0',blue:'#0088ff',purple:'#cb30e0',spotify:'#169f47',mono:'#000000'};
   // Glass tones by luminance (0, 32, … 255 -> output), research/issue74: Music's own window launched light and focused
   // (2x captures). The play bar 108 + .56 L (over flat tiles L131 -> 183, L139 -> 186, over white 249-253, over its dark
   // artist page ~110); a song's menu 170 + .34 L (over white 253, over its queue panel 240, darker artwork 197-218).
@@ -1552,8 +1558,8 @@
   // Connect device). Until playback follows, syncPlayer keeps it; if it has not 1.2s later, the real state shows again.
   let playWant=null,playCheck=0;const play=button(T('Çal','Play'),'play',safe(()=>{playWant=!S.Player.isPlaying();const result=S.Player.togglePlay();showPlaying(playWant);clearTimeout(playCheck);playCheck=setTimeout(()=>{playWant=null;syncPlayer();},1200);return result;}),'am-play');
   const next=button(T('Sonraki parça','Next'),'next',safe(()=>S.Player.next()));
-  const repeat=button(T('Yinele','Repeat'),'repeat',safe(()=>S.Player.toggleRepeat()),'am-dim');controls.append(shuffle,back,play,next,repeat);
-  playerButton(shuffle,'shuffle');playerButton(back,'previous',T('Önceki','Previous'));playerButton(next,'next',T('Sonraki','Next'));playerButton(repeat,'repeat');play.dataset.amLocked='play';
+  const repeat=button(T('Yinele','Repeat'),'repeat',safe(()=>{S.Player.toggleRepeat();setTimeout(syncPlayer,150);}),'am-dim');controls.append(shuffle,back,play,next,repeat);
+  playerButton(shuffle,'shuffle');playerButton(back,'previous',T('Önceki','Previous'));playerButton(next,'next',T('Sonraki','Next'));playerButton(repeat,'repeat',T('Yinele','Repeat'));play.dataset.amLocked='play';
   // Podcasts, as Apple Podcasts' player: back 15 and forward 30 seconds in place of previous and next, no shuffle or
   // repeat, and the playback speed beside the other buttons (Spotify's steps). syncPlayer marks an episode (am-episode).
   // The number sits in the middle of the arrow's circle (centre 12, 12.5).
@@ -2125,9 +2131,9 @@
       if(entry==='-'){popover.append(el('div','am-popover-separator'));continue;}
       if(entry.swatches){
         const row=el('div','am-popover-swatches');
-        for(const [key,[label,color]] of Object.entries(accents)){
+        for(const [key,[label,color,,fill]] of Object.entries(accents)){
           const swatch=el('button','am-swatch');swatch.type='button';swatch.title=label;swatch.setAttribute('aria-label',T('Vurgu rengi: ','Accent colour: ')+label);
-          swatch.style.background=color;swatch.classList.toggle('am-selected',settings.accent===key);
+          swatch.style.background=fill||color;swatch.classList.toggle('am-selected',settings.accent===key);
           swatch.onclick=()=>{setAccent(key);row.querySelectorAll('.am-swatch').forEach(n=>n.classList.toggle('am-selected',n===swatch));};
           row.append(swatch);
         }
@@ -3006,12 +3012,16 @@
   }
   let previousTrack='',previousPlaying=null;
   function showPlaying(playing){if(playing===previousPlaying)return;previousPlaying=playing;play.innerHTML=svg(playing?'pause':'play');play.setAttribute('aria-label',playing?T('Duraklat','Pause'):T('Çal','Play'));play.title=playing?T('Duraklat','Pause'):T('Çal','Play');}
+  // Spotify's repeat mode: 0 off, 1 the context, 2 the song, which gets its own glyph and name (#264).
+  let repeatMode=null;
+  function showRepeat(mode){if(mode===repeatMode)return;repeatMode=mode;const one=mode===2,label=one?T('Şarkıyı Yinele','Repeat One'):T('Yinele','Repeat');
+    repeat.innerHTML=svg(one?'repeatOne':'repeat');repeat.title=label;repeat.setAttribute('aria-label',label);repeat.setAttribute('aria-pressed',String(!!mode));repeat.classList.toggle('am-active',!!mode);}
   function syncPlayer() {
     if(document.hidden||!S.Player.origin?._state) return;
     syncEntityPlaying();
     const playing=isPlaying();if(playWant===null||playing===playWant){playWant=null;showPlaying(playing);}
-    shuffle.classList.toggle('am-active',!!S.Player.getShuffle());repeat.classList.toggle('am-active',!!S.Player.getRepeat());
-    setAttributeIfChanged(shuffle,'aria-pressed',String(!!S.Player.getShuffle()));setAttributeIfChanged(repeat,'aria-pressed',String(!!S.Player.getRepeat()));
+    shuffle.classList.toggle('am-active',!!S.Player.getShuffle());showRepeat(Number(S.Player.getRepeat())||0);
+    setAttributeIfChanged(shuffle,'aria-pressed',String(!!S.Player.getShuffle()));
     const level=S.Player.getVolume();if(volume.value!==String(level)){volume.value=String(level);renderVolume(level);if(level>0)unmutedVolume=level;}
     if(!dragging)renderProgress(S.Player.getProgressPercent()||0,false);
     const liked=!!S.Player.getHeart?.();
@@ -3378,7 +3388,7 @@
   // supported streams"), and Apple's motion artwork is H.264 or HEVC only, so its options are offered only where it plays.
   const h264=!!document.createElement('video').canPlayType('video/mp4; codecs="avc1.64001f"');
   const hasMedia=v=>!!(v.srcObject||v.getAttribute('src'));
-  const motionTag='mcloud-spicetify/2.10'; // keep in step with the version comment at the top
+  const motionTag='mcloud-spicetify/2.11'; // keep in step with the version comment at the top
   let npMotionToken=0,npMotionStore={};
   try{npMotionStore=JSON.parse(localStorage.getItem('mcloud:motion')||'{}')||{};}catch{}
   const npMotionLookups=new Map();
@@ -4869,6 +4879,8 @@
   function mixName(img) {
     const own=img.closest('.am-card,.am-top-open'),row=!own&&img.closest('#search-dropdown [role="row"]');
     if(own||row)return (own?own.title:row.querySelector('[id$="-title"]')?.textContent)?.trim()||'';
+    // A list row (Recents, #263) names itself in its title; the only link in it is the owner's.
+    const listRow=img.closest('[data-encore-id="listRow"]');if(listRow)return listRow.querySelector('[data-encore-id="listRowTitle"]')?.textContent.trim()||'';
     const card=img.closest('[data-encore-id="card"]'),page=!card&&img.closest('[data-testid="playlist-page"]');
     if(card||page)return (card?card.querySelector('[data-encore-id="cardTitle"]'):page.querySelector('h1'))?.textContent.trim()||'';
     for(let node=img.parentElement,i=0;node&&i<5;node=node.parentElement,i++)for(const a of node.querySelectorAll('a[href]')){const text=(a.title||a.textContent).trim();if(text)return text;}
@@ -5382,7 +5394,7 @@
   const shownDefs=()=>settingDefs.filter(d=>{if(d.hidden)return false;try{return !d.when||d.when();}catch{return false;}});
   const dimmed=d=>{try{return !!d.dim?.();}catch{return false;}};
   // A pane per group with rows; a group added by a feature (settingGroup) gets its own, at the end.
-  const settingPanes=defs=>settingGroups.map(g=>({id:g.id,label:g.label||g.id,icon:g.icon||'gear',gap:g.gap,defs:defs.filter(d=>d.group===g.id)})).filter(p=>p.defs.length);
+  const settingPanes=defs=>settingGroups.map(g=>({id:g.id,label:g.label||g.id,icon:g.icon||'gear',gap:g.gap,defs:defs.filter(d=>d.group===g.id)})).filter(p=>p.defs.length).concat({id:'news',label:T('Yenilikler','What’s New'),icon:'sparkle',gap:true,defs:[],render:renderNews});
   // A pane's rows by section, in the order each first shows (rank first); the "Apple Music or Spotify" ones come last.
   // A section named ' ' is a card of its own without a heading.
   function paneSections(pane) {
@@ -5407,12 +5419,84 @@
       const card=el('div','am-settings-card');for(const def of defs)card.append(settingRow(def));target.append(card);
     }
   }
+  // What's New: the notes of every release, newest first, written for listeners (no issue numbers or code names). They ship
+  // with the theme, so nothing is fetched, and the list is only built when its pane opens. [version, year-month, then
+  // { new, better, fixed }]; a release's first entry must be VERSION (smoke checks it).
+  const releaseNotes=()=>[
+    ['2.11','2026-12',{
+      new:[
+        T('Siyah-Beyaz vurgu rengi: koyu görünümde beyaz, açık görünümde siyah.','Monochrome accent colour: white in the dark appearance, black in the light one.'),
+        T('Ayarlarda Yenilikler: her sürümde nelerin değiştiği.','What’s New in Settings: what changed in every version.')],
+      better:[
+        T('Tek şarkıyı tekrarlamanın kendi simgesi var; tekrarla ile karışmaz.','Repeat one has its own icon, so it no longer looks like repeat.'),
+        T('Podcast sayfalarında kapak, düğmeler ve bölüm listesi aynı hizada.','On podcast pages the artwork, the buttons and the episode list share one edge.')],
+      fixed:[
+        T('Son Çalınanlar’da mix kapakları bütün satırı kaplıyordu.','Mix covers filled the whole row in Recents.'),
+        T('Podcast sayfalarının üstündeki renk kuşağı geri gelmişti.','The band of colour was back at the top of podcast pages.'),
+        T('Açık görünümde kategori sayfalarındaki yazılar okunmuyordu.','Text on category pages was hard to read in the light appearance.'),
+        T('Windows: kapatma düğmesi, Spotify’ın “sistem tepsisine küçült” ayarına uyuyor.','Windows: the close button follows Spotify’s close to tray setting.')]}],
+    ['2.10','2026-12',{
+      new:[
+        T('Görüntülü podcast’ler Şimdi Çalan’da ve pencerenin tamamında oynar.','Video podcasts play in Now Playing and over the whole window.'),
+        T('Apple Podcasts görünümünde program ve bölüm sayfaları.','Show and episode pages laid out as in Apple Podcasts.'),
+        T('Bölüm çalarken 15 saniye geri, 30 saniye ileri ve hız düğmeleri.','15 seconds back, 30 seconds forward and speed while an episode plays.'),
+        T('Bölümün konuşma dökümü Şimdi Çalan’da, sesle birlikte ilerler.','An episode’s transcript in Now Playing, following the audio.'),
+        T('Kapağa tıklayınca Spicy Lyrics’in sinema görünümü açılabilir.','Clicking the artwork can open Spicy Lyrics’ Cinema View.')],
+      fixed:[
+        T('Spotify’ın bazı menüleri temanın cam görünümünü almıyordu.','Some of Spotify’s menus missed the theme’s glass.'),
+        T('Fotoğrafı olmayan sanatçıların dairesinde beyaz noktalar görünüyordu.','White dots showed on the circles of artists without a photo.')]}],
+    ['2.9','2026-11',{
+      new:[
+        T('Açık görünüm.','A light appearance.'),
+        T('Şimdi Çalan paneli: sözler, Sıradaki ve hareketli kapak.','The Now Playing pane: lyrics, Playing Next and moving artwork.'),
+        T('Araç çubuğunda, oynatıcıda ve menülerde Liquid Glass.','Liquid Glass on the toolbar, the player and the menus.'),
+        T('Apple Music düzeninde arama sonuçları ve kategoriler.','Search results and categories laid out as in Apple Music.'),
+        T('Ana Sayfa’da Apple Music kartları ve mix kapakları.','Apple Music’s cards and mix covers on Home.'),
+        T('Kenar çubuğunda sabitlenen ve son çalınan listeler; + ile yeni liste ya da klasör.','Pinned and recent playlists in the sidebar, and a + for a new playlist or folder.'),
+        T('Bu ayarlar penceresi.','This settings window.'),
+        T('Optimize mod, hafif cam ve hareketi azalt.','Optimized mode, light glass and Reduce motion.'),
+        T('Windows: macOS’un ya da Windows 11’in pencere düğmeleri.','Windows: macOS’s or Windows 11’s window buttons.'),
+        T('Diskografiyi albüm sayfaları gibi gösteren liste görünümü.','A discography list that shows each release as an album page.')],
+      better:[
+        T('Albüm ve listelerde büyük kapak, sade şarkı listesi ve kapağın rengi.','Albums and playlists get larger artwork, a clean track list and the artwork’s colour.'),
+        T('Sanatçı sayfasında Hakkında penceresi ve benzer sanatçı istasyonları.','Artist pages get an About sheet and similar-artist stations.'),
+        T('Sıradaki’nde şarkıları sürükleyerek sıralama.','Songs in Playing Next can be dragged into order.'),
+        T('Daha akıcı kaydırma, daha az işlemci ve ekran kartı kullanımı.','Smoother scrolling, with less CPU and GPU use.')],
+      fixed:[
+        T('Spotify’ın yeni sürümlerinde kayan düzen düzeltildi.','Layouts that broke on newer Spotify versions work again.'),
+        T('Spotify açıldığında oynatıcının ve sanatçı sayfalarının boş kalması giderildi.','The player and artist pages no longer stay empty after Spotify starts.'),
+        T('Çalma düğmeleri Spotify yeşili yerine vurgu rengini alır.','Play buttons take the accent colour instead of Spotify’s green.')]}],
+    ['2.8','2026-10',{
+      new:[T('Fotoğraflı sayfa başlıkları ve sayfanın rengi.','Photo headers, with the page in their colour.'),T('Apple Music düzeninde albüm ve listeler.','Albums and playlists laid out as in Apple Music.')],
+      better:[T('Ses kaydırıcısı düşük seslerde daha hassas.','The volume slider is finer at low volumes.')],
+      fixed:[T('Sağ panel ve arkadaş listesindeki düzen hataları.','Layout faults in the right panel and the friends list.')]}],
+    ['2.7','2026-10',{
+      new:[T('Vurgu renkleri.','Accent colours.'),T('Apple Music görünümünde sanatçı sayfaları.','Artist pages styled as in Apple Music.'),
+        T('Oynatıcıda kapak, ilerleme çizgisi ve süreler.','Artwork, a progress line and times in the player.'),T('Arşivde ada göre süzme ve A–Z sıralama.','Filtering by name and A–Z sorting in the library.'),
+        T('Ses düğmesinin üzerinde fare tekerleğiyle ses ayarı.','The mouse wheel over the volume button changes the volume.')]}],
+    ['2.6','2026-10',{
+      new:[T('İlk sürüm: kenar çubuğu, yüzen oynatıcı, arşiv ve Spicy Lyrics düğmeleri.','First release: the sidebar, the floating player, the library and the Spicy Lyrics controls.')]}],
+  ];
+  function renderNews(body) {
+    const kinds=[['new',T('Yeni','New')],['better',T('Geliştirildi','Improved')],['fixed',T('Düzeltildi','Fixed')]];
+    for(const [version,date,notes] of releaseNotes()){
+      const [year,month]=date.split('-'),section=el('section','am-news'),head=el('div','am-news-head'),title=el('h3','am-news-version','mcloud '+version),card=el('div','am-settings-card');
+      let when=date;try{when=new Intl.DateTimeFormat(lang,{month:'long',year:'numeric'}).format(new Date(+year,month-1,1));}catch{}
+      title.id='am-news-'+version.replace('.','-');section.setAttribute('aria-labelledby',title.id);
+      head.append(title);if(version===VERSION)head.append(el('span','am-news-current',T('Yüklü','Installed')));head.append(el('span','am-news-date',when));
+      for(const [kind,label] of kinds){
+        if(!notes[kind])continue;const group=el('div','am-news-group'),list=el('ul','am-news-list');list.append(...notes[kind].map(text=>el('li','',text)));
+        group.append(el('h4','am-news-kind',label),list);card.append(group);
+      }
+      section.append(head,card);body.append(section);
+    }
+  }
   // General ends with the version and, last, Restore Defaults… (asks first; the theme's settings only, not the sidebar's
   // width, sorting or other view state).
   function settingsAbout(body) {
     const card=el('div','am-settings-card am-settings-about'),about=el('div','am-settings-row'),reset=el('div','am-settings-row am-settings-actions');
     const textButton=(text,fn,cls='')=>{const b=el('button','am-settings-button'+cls,text);b.type='button';b.onclick=fn;return b;};
-    about.append(el('div','am-settings-label','mcloud'),el('div','am-settings-value',VERSION+(BUILD==='dev'?'':' ('+BUILD.slice(0,7)+')')));
+    about.append(el('div','am-settings-label','mcloud'),el('div','am-settings-value',VERSION+(BUILD==='dev'?'':' ('+BUILD.slice(0,7)+')')),textButton(T('Yenilikler','What’s New'),()=>openSettings('news')));
     const ask=textButton(T('Varsayılanlara Dön…','Restore Defaults…'),()=>{
       const no=textButton(T('Vazgeç','Cancel'),()=>{reset.replaceChildren(ask);ask.focus();}),yes=textButton(T('Varsayılanlara Dön','Restore Defaults'),()=>{
         const keys=new Set(settingDefs.map(d=>d.key)),kept=Object.fromEntries(Object.entries(settings).filter(([k])=>!keys.has(k)));
@@ -5495,7 +5579,7 @@
     settingsBody=()=>{
       settingsSyncs=[];body.replaceChildren();title.textContent=settingsQuery.trim()?T('Arama sonuçları','Search results'):pane?.label||'mcloud';
       for(const b of settingsBox.querySelectorAll('.am-settings-tab')){const on=!settingsQuery.trim()&&b.dataset.group===settingsPane;b.classList.toggle('am-selected',on);b.setAttribute('aria-selected',String(on));}
-      if(settingsQuery.trim())settingsSearchResults(body,panes);else if(pane){settingCards(body,paneSections(pane));if(pane.id==='general')settingsAbout(body);}
+      if(settingsQuery.trim())settingsSearchResults(body,panes);else if(pane?.render)pane.render(body);else if(pane){settingCards(body,paneSections(pane));if(pane.id==='general')settingsAbout(body);}
     };
     settingsBody();body.scrollTop=scroll;
     if(searching){const input=settingsBox.querySelector('.am-settings-search-field');input?.focus({preventScroll:true});input?.setSelectionRange(input.value.length,input.value.length);}
@@ -5557,7 +5641,7 @@
     renderSettings();
     if(def)settingsBox.querySelector(`.am-settings-row[data-key="${def.key}"]`)?.scrollIntoView({block:'nearest'});
     if(!settingsBox.contains(document.activeElement))settingsBox.focus({preventScroll:true});
-    return settingsBack.isConnected&&!!settingsBox.querySelector('.am-settings-row');
+    return settingsBack.isConnected&&!!settingsBox.querySelector('.am-settings-row,.am-news');
   }
   function closeSettings() {
     if(!settingsBack.isConnected)return;settingsBack.remove();

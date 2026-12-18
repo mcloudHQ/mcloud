@@ -1924,8 +1924,8 @@ try {
     // Playing's icon is the player's Now Playing button, not a lyrics bubble (Spicy Lyrics has that one).
     await page.waitForSelector('#am-settings .am-settings-box[role="dialog"]');
     const tabs = () => page.locator('#am-settings .am-settings-tab').allTextContents();
-    assert.deepEqual(await tabs(), ['Genel', 'Kenar Çubuğu', 'Oynatıcı', 'Şimdi Çalan', 'Ana Sayfa ve Arama', 'Albümler ve Listeler']);
-    assert.deepEqual(await page.locator('#am-settings .am-settings-tab.am-settings-gap').evaluateAll(t => t.map(n => n.dataset.group)), ['sidebar', 'home']);
+    assert.deepEqual(await tabs(), ['Genel', 'Kenar Çubuğu', 'Oynatıcı', 'Şimdi Çalan', 'Ana Sayfa ve Arama', 'Albümler ve Listeler', 'Yenilikler']);
+    assert.deepEqual(await page.locator('#am-settings .am-settings-tab.am-settings-gap').evaluateAll(t => t.map(n => n.dataset.group)), ['sidebar', 'home', 'news']);
     assert.equal(await page.evaluate(() => document.querySelector('#am-settings .am-settings-icon[data-pane="nowplaying"] svg').innerHTML.includes('M14.5 4v16')), true);
     // It reopens on the last pane (Sidebar, where the All Playlists filter check left it), as macOS does; the title names it.
     assert.equal(await page.textContent('#am-settings .am-settings-title'), 'Kenar Çubuğu');
@@ -1954,11 +1954,19 @@ try {
     assert.deepEqual(await page.locator('#am-settings [data-key="appearance"] .am-settings-tile-label').allTextContents(), ['Koyu', 'Açık']);
     await page.click('#am-settings [data-key="accent"] [aria-label="Mavi"]');
     assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--am-accent')), '#0a84ff');
-    assert.equal(await page.textContent('#am-settings .am-settings-about .am-settings-value'), '2.10');
+    assert.equal(await page.textContent('#am-settings .am-settings-about .am-settings-value'), '2.11');
     await page.click('#am-settings .am-settings-about .am-settings-button:has-text("Varsayılanlara Dön…")');
-    assert.deepEqual(await page.locator('#am-settings .am-settings-about .am-settings-button').allTextContents(), ['Vazgeç', 'Varsayılanlara Dön']);
+    assert.deepEqual(await page.locator('#am-settings .am-settings-about .am-settings-button').allTextContents(), ['Yenilikler', 'Vazgeç', 'Varsayılanlara Dön']);
     await page.click('#am-settings .am-settings-about .am-settings-button:has-text("Vazgeç")');
-    assert.deepEqual(await page.locator('#am-settings .am-settings-about .am-settings-button').allTextContents(), ['Varsayılanlara Dön…']);
+    assert.deepEqual(await page.locator('#am-settings .am-settings-about .am-settings-button').allTextContents(), ['Yenilikler', 'Varsayılanlara Dön…']);
+    // What's New, from the version's button or the last tab: a card per release, newest first, the one installed on top.
+    await page.click('#am-settings .am-settings-about .am-settings-button:has-text("Yenilikler")');
+    assert.deepEqual([await page.textContent('#am-settings .am-settings-title'), await page.textContent('#am-settings .am-settings-tab.am-selected')], ['Yenilikler', 'Yenilikler']);
+    const news = await page.evaluate(() => [...document.querySelectorAll('#am-settings .am-news')].map(n => ({ v: n.querySelector('.am-news-version').textContent, on: !!n.querySelector('.am-news-current'), date: n.querySelector('.am-news-date').textContent, kinds: [...n.querySelectorAll('.am-news-kind')].map(k => k.textContent).join(), notes: [...n.querySelectorAll('li')].every(l => l.textContent.trim()) && n.querySelectorAll('li').length > 0 })));
+    assert.deepEqual(news.map(n => n.v), ['2.11', '2.10', '2.9', '2.8', '2.7', '2.6'].map(v => 'mcloud ' + v));
+    assert.deepEqual([news[0].on, news.filter(n => n.on).length, news[0].date, news[0].kinds, news.every(n => n.notes)], [true, 1, 'Aralık 2026', 'Yeni,Geliştirildi,Düzeltildi', true]);
+    await shot('settings-news');
+    await page.click('#am-settings .am-settings-tab:has-text("Genel")');
     // Search: options from every pane, case aside; nothing found says so; Escape empties the field, not the window.
     const field = '#am-settings .am-settings-search-field';
     await page.fill(field, 'KAPAK');
@@ -3479,6 +3487,16 @@ try {
     await page.waitForFunction(() => document.querySelector('#mock-show-bar > .am-podcast-play:first-child')?.textContent === 'Son Bölüm' && document.body.matches('.am-podcast-page.am-show-page:not(.am-episode-page)'));
     await page.evaluate(() => document.querySelector('#mock-show-bar .am-podcast-play').click());
     assert.equal(await page.evaluate(() => window.__playedUri), 'spotify:episode:latest');
+    // Spotify 1.3.9's show header: the colour under a hashed class, an empty first column (the sticky title's sentinel, so
+    // it stays rendered) and the artwork; and episode rows with and without the explicit mark.
+    assert.deepEqual(await page.evaluate(() => {
+      const row = mark => `<li><hr><div data-testid="episode-0"><div data-encore-id="listRow"><div></div><div><div><a data-encore-id="listRowTitle">Title</a></div></div><div><div><p data-encore-id="listRowDetails">About</p><div>${mark}<div><p>Dec 9</p><p>1 hr 57 min</p></div></div></div></div><div><div></div></div></div></div></li>`;
+      document.getElementById('mock-show-bar').insertAdjacentHTML('beforebegin', `<section id="mock-show"><div data-testid="entity-header" style="display:flex"><div id="mock-wash" style="--background-base:#003d00;position:absolute;inset:0"></div><div class="main-entityHeader-contentWrapper" style="display:flex"><div id="mock-sentinel"></div><button class="main-entityHeader-imageContainer"></button></div></div><ul style="width:600px;margin:0;padding:0;list-style:none">${row('')}${row('<div><span data-encore-id="tagIcon" style="width:12px"></span></div>')}</ul></section>`);
+      const $ = s => document.querySelector('#mock-show ' + s), x = n => n.getBoundingClientRect().x, left = x($('.main-entityHeader-contentWrapper')), rows = [...document.querySelectorAll('#mock-show li')];
+      const out = [getComputedStyle($('#mock-wash')).display, getComputedStyle($('#mock-sentinel')).display, x($('.main-entityHeader-imageContainer')) - left, ...rows.map(r => Math.round(x([...r.querySelectorAll('p')].find(p => p.textContent === 'Dec 9')) - x(r.querySelector('hr')) + parseFloat(getComputedStyle(r.querySelector('hr')).marginLeft)))];
+      document.getElementById('mock-show').remove();
+      return out;
+    }), ['none', 'block', 0, 0, 18]);
     await settings.pick('podcastStyle', 'Spotify');
     assert.deepEqual(await page.evaluate(() => [document.body.matches('.am-podcast-page, .am-show-page'), !!document.querySelector('.am-podcast-play')]), [false, false]);
     await settings.pick('podcastStyle', 'Apple Podcasts');
@@ -3523,7 +3541,7 @@ try {
       assert.deepEqual(await english.evaluate(() => window.__menuItems.map(i => i.name)), ['mcloud Settings']);
       const englishSettings = settingsOf(english);
       assert.equal(await englishSettings.state('lang'), 'Same as Spotify');
-      assert.deepEqual(await english.locator('#am-settings .am-settings-tab').allTextContents(), ['General', 'Sidebar', 'Player', 'Now Playing', 'Home & Search', 'Albums & Playlists']);
+      assert.deepEqual(await english.locator('#am-settings .am-settings-tab').allTextContents(), ['General', 'Sidebar', 'Player', 'Now Playing', 'Home & Search', 'Albums & Playlists', 'What’s New']);
       await Promise.all([english.waitForEvent('load'), englishSettings.pick('lang', 'Türkçe', true)]);
       await english.waitForSelector('body.am-ready #am-sidebar');
       assert.equal(await english.textContent('#am-sidebar .am-nav-row >> nth=1'), 'Ana Sayfa');
@@ -3891,6 +3909,60 @@ try {
         song.dataset.amMixStyle, song.classList.contains('am-mix-trio'), />Ra</.test(decodeURIComponent(song.style.getPropertyValue('--am-mix-photo'))), />Re</.test(decodeURIComponent(song.style.getPropertyValue('--am-mix-photo2')))];
       d.remove();s.remove();return out;
     }, pick), ['Chill Mix', true, '"Chill Mix"', 'station', true, true, '1+2', true, 2, 'station', true, true, true]);
+  });
+
+  // Recents' rows (#263): the artwork sits in static boxes, so the drawn cover filled the whole row, and the row's only
+  // link is the owner's, so the cover had no name.
+  await check('a mix cover in a list row keeps to its artwork and takes the row\'s title (#263)', async () => {
+    assert.deepEqual(await page.evaluate(async () => {
+      const s = document.createElement('section');
+      s.innerHTML = '<div data-encore-id="listRow" role="group" style="position:relative;width:700px;height:72px;display:flex"><div><div><div><div><div style="width:64px;height:64px"><img alt="" style="width:64px;height:64px" src="https://pickasso.spotifycdn.com/image/ab67c0de0000deef/dt/v1/img/repeat/or/en"></div></div></div></div></div><div><p data-encore-id="listRowTitle">On Repeat</p><p data-encore-id="listRowSubtitle">Playlist • <a href="/user/spotify">Spotify</a></p></div></div>';
+      document.querySelector('.am-native-main main').prepend(s);
+      const box = s.querySelector('img').parentElement;
+      for (let i = 0; i < 150 && !box.classList.contains('am-mix-ready'); i++) await new Promise(r => setTimeout(r, 20));
+      const cover = getComputedStyle(box, '::before'), out = [box.classList.contains('am-mix-ready'), box.dataset.amMix, cover.width, cover.height];
+      s.remove(); return out;
+    }), [true, 'On Repeat', '64px', '64px']);
+  });
+
+  await check('repeat one has its own glyph and name, apart from repeat (#264)', async () => {
+    const states = await page.evaluate(async () => {
+      const b = document.querySelector('#am-player [data-am-button="repeat"]'), out = [], start = window.__mockState.repeat; window.__mockState.repeat = 0; window.__firePlayer('onplaypause');
+      for (let i = 0; i < 4; i++) { out.push([b.innerHTML, b.getAttribute('aria-label'), b.getAttribute('aria-pressed'), b.classList.contains('am-active')]); b.click(); await new Promise(r => setTimeout(r, 250)); }
+      window.__mockState.repeat = start; window.__firePlayer('onplaypause'); return out;
+    });
+    const [off, all, one, again] = states;
+    assert.deepEqual([off[2], all[2], one[2]], ['false', 'true', 'true']);
+    assert.deepEqual([off[3], all[3], one[3]], [false, true, true]);
+    assert.equal(off[0], all[0]); assert.notEqual(one[0], all[0]); assert.notEqual(one[1], all[1]);
+    assert.deepEqual(again, off);
+  });
+
+  // The Monochrome accent is white in dark and black in light, so what sits on an accent fill flips with it, also in the
+  // regions that stay dark in light mode (Now Playing over its artwork, the previews).
+  await check('the Monochrome accent: white in dark, black in light, readable on its own fill', async () => {
+    const read = () => page.evaluate(() => {
+      const probe = cls => { const box = document.createElement('div'), fill = document.createElement('button'); box.className = cls; fill.className = 'am-edit-save'; box.append(fill); document.body.append(box); const c = getComputedStyle(fill), out = [c.backgroundColor, c.color]; box.remove(); return out; };
+      const on = document.createElement('button'); on.className = 'am-settings-switch'; on.setAttribute('aria-checked', 'true'); document.body.append(on);
+      const knob = getComputedStyle(on, '::after').backgroundColor; on.remove();
+      return { page: probe(''), dark: probe('am-scheme-dark'), knob, nav: getComputedStyle(document.querySelector('#am-sidebar .am-nav-row svg')).color };
+    });
+    const saved = await page.evaluate(() => localStorage.getItem('mcloud:settings')), W = 'rgb(255, 255, 255)', B = 'rgb(0, 0, 0)';
+    const choose = (key, value) => page.click(`#am-settings [data-key="${key}"] .am-settings-option[data-value="${value}"]`);
+    const was = JSON.parse(saved || '{}');
+    if (!await page.locator('#am-settings').count()) await page.evaluate(() => window.__menuItems.find(i => /^mcloud/.test(i.name)).onClick());
+    await page.click('#am-settings .am-settings-tab:has-text("Genel")');
+    await choose('appearance', 'dark'); await choose('accent', 'mono');
+    assert.deepEqual(await read(), { page: [W, B], dark: [W, B], knob: B, nav: W });
+    await choose('appearance', 'light');
+    assert.deepEqual(await read(), { page: [B, W], dark: [W, B], knob: W, nav: B });
+    assert.deepEqual(await page.evaluate(() => ['dark', 'light'].map(m => getComputedStyle(document.querySelector(`#am-settings [data-key="appearance"] [data-value="${m}"] .ac`)).fill)), [W, B]);
+    shots && await page.locator('#am-settings [data-key="appearance"]').screenshot({ path: path.join(shots, 'mono-appearance.png') });
+    // The other accents keep white on their fill in both.
+    await choose('accent', 'red');
+    const red = await read(); assert.deepEqual([red.page[1], red.dark[1], red.knob], [W, W, W]);
+    await choose('appearance', was.appearance || 'dark'); await choose('accent', was.accent || 'red');
+    await page.keyboard.press('Escape');
   });
 
   // "This Is" playlists whose cover Spotify's editors uploaded (i.scdn.co ab67706f…) name no artist in the URL (#228):
