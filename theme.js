@@ -1,11 +1,11 @@
-/* AppleMusicMac 2.10. Local theme UI; no remote scripts or credentials. */
+/* AppleMusicMac 2.11. Local theme UI; no remote scripts or credentials. */
 (async () => {
   if (window.__appleMusicMac) return;
   window.__appleMusicMac = true;
   // Marketplace loads theme.js and user.css from GitHub Pages. Its deploy (.github/workflows/pages.yml) writes the
   // commit here and on both files' first line; jsDelivr and local copies keep 'dev'.
-  // VERSION follows the comment on the first line (bump both); the settings window shows it.
-  const VERSION = '2.10';
+  // VERSION follows the comment on the first line (bump both); the settings window shows it. Its notes: releaseNotes().
+  const VERSION = '2.11';
   const BUILD = 'dev', REPO = 'mcloudHQ/mcloud', PAGES = 'https://mcloudhq.github.io/mcloud/';
   const pages = window.__amPages = { build: BUILD };
   // Installs made before Pages stored jsDelivr @main URLs (or raw ones Marketplace sends to jsDelivr). Marketplace
@@ -143,6 +143,7 @@
     friends:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17.2" cy="9" r="2.6"/><path d="M16 14.1a5.5 5.5 0 0 1 5.4 5.9"/>',
     devices:'<path d="M7 17H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="m12 15 5 6H7z" fill="currentColor"/>',
     // Settings tabs: SF Symbols' gearshape, paintpalette and sidebar.left, redrawn.
+    sparkle:'<path d="M12 3c1 5.3 3.7 8 9 9-5.3 1-8 3.7-9 9-1-5.3-3.7-8-9-9 5.3-1 8-3.7 9-9z"/>',
     gear:'<circle cx="12" cy="12" r="3"/><path d="M9.83 5.13l.42-2.57h3.5l.42 2.57a7.2 7.2 0 0 1 1.15.48l2.12-1.52 2.47 2.47-1.52 2.12a7.2 7.2 0 0 1 .48 1.15l2.57.42v3.5l-2.57.42a7.2 7.2 0 0 1-.48 1.15l1.52 2.12-2.47 2.47-2.12-1.52a7.2 7.2 0 0 1-1.15.48l-.42 2.57h-3.5l-.42-2.57a7.2 7.2 0 0 1-1.15-.48l-2.12 1.52-2.47-2.47 1.52-2.12a7.2 7.2 0 0 1-.48-1.15l-2.57-.42v-3.5l2.57-.42a7.2 7.2 0 0 1 .48-1.15L4.09 6.56l2.47-2.47 2.12 1.52a7.2 7.2 0 0 1 1.15-.48z"/>',
     paint:'<path d="M12 3a9 9 0 0 0 0 18c1.4 0 2-.9 2-1.8 0-1.3-1-1.7-1-2.8 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor" stroke="none"/><circle cx="10" cy="7" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.5" cy="7" r="1.2" fill="currentColor" stroke="none"/><circle cx="17.3" cy="10.5" r="1.2" fill="currentColor" stroke="none"/>',
     filter:'<path d="M4 7h16M7 12h10M10 17h4"/>',
@@ -3387,7 +3388,7 @@
   // supported streams"), and Apple's motion artwork is H.264 or HEVC only, so its options are offered only where it plays.
   const h264=!!document.createElement('video').canPlayType('video/mp4; codecs="avc1.64001f"');
   const hasMedia=v=>!!(v.srcObject||v.getAttribute('src'));
-  const motionTag='mcloud-spicetify/2.10'; // keep in step with the version comment at the top
+  const motionTag='mcloud-spicetify/2.11'; // keep in step with the version comment at the top
   let npMotionToken=0,npMotionStore={};
   try{npMotionStore=JSON.parse(localStorage.getItem('mcloud:motion')||'{}')||{};}catch{}
   const npMotionLookups=new Map();
@@ -5393,7 +5394,7 @@
   const shownDefs=()=>settingDefs.filter(d=>{if(d.hidden)return false;try{return !d.when||d.when();}catch{return false;}});
   const dimmed=d=>{try{return !!d.dim?.();}catch{return false;}};
   // A pane per group with rows; a group added by a feature (settingGroup) gets its own, at the end.
-  const settingPanes=defs=>settingGroups.map(g=>({id:g.id,label:g.label||g.id,icon:g.icon||'gear',gap:g.gap,defs:defs.filter(d=>d.group===g.id)})).filter(p=>p.defs.length);
+  const settingPanes=defs=>settingGroups.map(g=>({id:g.id,label:g.label||g.id,icon:g.icon||'gear',gap:g.gap,defs:defs.filter(d=>d.group===g.id)})).filter(p=>p.defs.length).concat({id:'news',label:T('Yenilikler','What’s New'),icon:'sparkle',gap:true,defs:[],render:renderNews});
   // A pane's rows by section, in the order each first shows (rank first); the "Apple Music or Spotify" ones come last.
   // A section named ' ' is a card of its own without a heading.
   function paneSections(pane) {
@@ -5418,12 +5419,84 @@
       const card=el('div','am-settings-card');for(const def of defs)card.append(settingRow(def));target.append(card);
     }
   }
+  // What's New: the notes of every release, newest first, written for listeners (no issue numbers or code names). They ship
+  // with the theme, so nothing is fetched, and the list is only built when its pane opens. [version, year-month, then
+  // { new, better, fixed }]; a release's first entry must be VERSION (smoke checks it).
+  const releaseNotes=()=>[
+    ['2.11','2026-12',{
+      new:[
+        T('Siyah-Beyaz vurgu rengi: koyu görünümde beyaz, açık görünümde siyah.','Monochrome accent colour: white in the dark appearance, black in the light one.'),
+        T('Ayarlarda Yenilikler: her sürümde nelerin değiştiği.','What’s New in Settings: what changed in every version.')],
+      better:[
+        T('Tek şarkıyı tekrarlamanın kendi simgesi var; tekrarla ile karışmaz.','Repeat one has its own icon, so it no longer looks like repeat.'),
+        T('Podcast sayfalarında kapak, düğmeler ve bölüm listesi aynı hizada.','On podcast pages the artwork, the buttons and the episode list share one edge.')],
+      fixed:[
+        T('Son Çalınanlar’da mix kapakları bütün satırı kaplıyordu.','Mix covers filled the whole row in Recents.'),
+        T('Podcast sayfalarının üstündeki renk kuşağı geri gelmişti.','The band of colour was back at the top of podcast pages.'),
+        T('Açık görünümde kategori sayfalarındaki yazılar okunmuyordu.','Text on category pages was hard to read in the light appearance.'),
+        T('Windows: kapatma düğmesi, Spotify’ın “sistem tepsisine küçült” ayarına uyuyor.','Windows: the close button follows Spotify’s close to tray setting.')]}],
+    ['2.10','2026-12',{
+      new:[
+        T('Görüntülü podcast’ler Şimdi Çalan’da ve pencerenin tamamında oynar.','Video podcasts play in Now Playing and over the whole window.'),
+        T('Apple Podcasts görünümünde program ve bölüm sayfaları.','Show and episode pages laid out as in Apple Podcasts.'),
+        T('Bölüm çalarken 15 saniye geri, 30 saniye ileri ve hız düğmeleri.','15 seconds back, 30 seconds forward and speed while an episode plays.'),
+        T('Bölümün konuşma dökümü Şimdi Çalan’da, sesle birlikte ilerler.','An episode’s transcript in Now Playing, following the audio.'),
+        T('Kapağa tıklayınca Spicy Lyrics’in sinema görünümü açılabilir.','Clicking the artwork can open Spicy Lyrics’ Cinema View.')],
+      fixed:[
+        T('Spotify’ın bazı menüleri temanın cam görünümünü almıyordu.','Some of Spotify’s menus missed the theme’s glass.'),
+        T('Fotoğrafı olmayan sanatçıların dairesinde beyaz noktalar görünüyordu.','White dots showed on the circles of artists without a photo.')]}],
+    ['2.9','2026-11',{
+      new:[
+        T('Açık görünüm.','A light appearance.'),
+        T('Şimdi Çalan paneli: sözler, Sıradaki ve hareketli kapak.','The Now Playing pane: lyrics, Playing Next and moving artwork.'),
+        T('Araç çubuğunda, oynatıcıda ve menülerde Liquid Glass.','Liquid Glass on the toolbar, the player and the menus.'),
+        T('Apple Music düzeninde arama sonuçları ve kategoriler.','Search results and categories laid out as in Apple Music.'),
+        T('Ana Sayfa’da Apple Music kartları ve mix kapakları.','Apple Music’s cards and mix covers on Home.'),
+        T('Kenar çubuğunda sabitlenen ve son çalınan listeler; + ile yeni liste ya da klasör.','Pinned and recent playlists in the sidebar, and a + for a new playlist or folder.'),
+        T('Bu ayarlar penceresi.','This settings window.'),
+        T('Optimize mod, hafif cam ve hareketi azalt.','Optimized mode, light glass and Reduce motion.'),
+        T('Windows: macOS’un ya da Windows 11’in pencere düğmeleri.','Windows: macOS’s or Windows 11’s window buttons.'),
+        T('Diskografiyi albüm sayfaları gibi gösteren liste görünümü.','A discography list that shows each release as an album page.')],
+      better:[
+        T('Albüm ve listelerde büyük kapak, sade şarkı listesi ve kapağın rengi.','Albums and playlists get larger artwork, a clean track list and the artwork’s colour.'),
+        T('Sanatçı sayfasında Hakkında penceresi ve benzer sanatçı istasyonları.','Artist pages get an About sheet and similar-artist stations.'),
+        T('Sıradaki’nde şarkıları sürükleyerek sıralama.','Songs in Playing Next can be dragged into order.'),
+        T('Daha akıcı kaydırma, daha az işlemci ve ekran kartı kullanımı.','Smoother scrolling, with less CPU and GPU use.')],
+      fixed:[
+        T('Spotify’ın yeni sürümlerinde kayan düzen düzeltildi.','Layouts that broke on newer Spotify versions work again.'),
+        T('Spotify açıldığında oynatıcının ve sanatçı sayfalarının boş kalması giderildi.','The player and artist pages no longer stay empty after Spotify starts.'),
+        T('Çalma düğmeleri Spotify yeşili yerine vurgu rengini alır.','Play buttons take the accent colour instead of Spotify’s green.')]}],
+    ['2.8','2026-10',{
+      new:[T('Fotoğraflı sayfa başlıkları ve sayfanın rengi.','Photo headers, with the page in their colour.'),T('Apple Music düzeninde albüm ve listeler.','Albums and playlists laid out as in Apple Music.')],
+      better:[T('Ses kaydırıcısı düşük seslerde daha hassas.','The volume slider is finer at low volumes.')],
+      fixed:[T('Sağ panel ve arkadaş listesindeki düzen hataları.','Layout faults in the right panel and the friends list.')]}],
+    ['2.7','2026-10',{
+      new:[T('Vurgu renkleri.','Accent colours.'),T('Apple Music görünümünde sanatçı sayfaları.','Artist pages styled as in Apple Music.'),
+        T('Oynatıcıda kapak, ilerleme çizgisi ve süreler.','Artwork, a progress line and times in the player.'),T('Arşivde ada göre süzme ve A–Z sıralama.','Filtering by name and A–Z sorting in the library.'),
+        T('Ses düğmesinin üzerinde fare tekerleğiyle ses ayarı.','The mouse wheel over the volume button changes the volume.')]}],
+    ['2.6','2026-10',{
+      new:[T('İlk sürüm: kenar çubuğu, yüzen oynatıcı, arşiv ve Spicy Lyrics düğmeleri.','First release: the sidebar, the floating player, the library and the Spicy Lyrics controls.')]}],
+  ];
+  function renderNews(body) {
+    const kinds=[['new',T('Yeni','New')],['better',T('Geliştirildi','Improved')],['fixed',T('Düzeltildi','Fixed')]];
+    for(const [version,date,notes] of releaseNotes()){
+      const [year,month]=date.split('-'),section=el('section','am-news'),head=el('div','am-news-head'),title=el('h3','am-news-version','mcloud '+version),card=el('div','am-settings-card');
+      let when=date;try{when=new Intl.DateTimeFormat(lang,{month:'long',year:'numeric'}).format(new Date(+year,month-1,1));}catch{}
+      title.id='am-news-'+version.replace('.','-');section.setAttribute('aria-labelledby',title.id);
+      head.append(title);if(version===VERSION)head.append(el('span','am-news-current',T('Yüklü','Installed')));head.append(el('span','am-news-date',when));
+      for(const [kind,label] of kinds){
+        if(!notes[kind])continue;const group=el('div','am-news-group'),list=el('ul','am-news-list');list.append(...notes[kind].map(text=>el('li','',text)));
+        group.append(el('h4','am-news-kind',label),list);card.append(group);
+      }
+      section.append(head,card);body.append(section);
+    }
+  }
   // General ends with the version and, last, Restore Defaults… (asks first; the theme's settings only, not the sidebar's
   // width, sorting or other view state).
   function settingsAbout(body) {
     const card=el('div','am-settings-card am-settings-about'),about=el('div','am-settings-row'),reset=el('div','am-settings-row am-settings-actions');
     const textButton=(text,fn,cls='')=>{const b=el('button','am-settings-button'+cls,text);b.type='button';b.onclick=fn;return b;};
-    about.append(el('div','am-settings-label','mcloud'),el('div','am-settings-value',VERSION+(BUILD==='dev'?'':' ('+BUILD.slice(0,7)+')')));
+    about.append(el('div','am-settings-label','mcloud'),el('div','am-settings-value',VERSION+(BUILD==='dev'?'':' ('+BUILD.slice(0,7)+')')),textButton(T('Yenilikler','What’s New'),()=>openSettings('news')));
     const ask=textButton(T('Varsayılanlara Dön…','Restore Defaults…'),()=>{
       const no=textButton(T('Vazgeç','Cancel'),()=>{reset.replaceChildren(ask);ask.focus();}),yes=textButton(T('Varsayılanlara Dön','Restore Defaults'),()=>{
         const keys=new Set(settingDefs.map(d=>d.key)),kept=Object.fromEntries(Object.entries(settings).filter(([k])=>!keys.has(k)));
@@ -5506,7 +5579,7 @@
     settingsBody=()=>{
       settingsSyncs=[];body.replaceChildren();title.textContent=settingsQuery.trim()?T('Arama sonuçları','Search results'):pane?.label||'mcloud';
       for(const b of settingsBox.querySelectorAll('.am-settings-tab')){const on=!settingsQuery.trim()&&b.dataset.group===settingsPane;b.classList.toggle('am-selected',on);b.setAttribute('aria-selected',String(on));}
-      if(settingsQuery.trim())settingsSearchResults(body,panes);else if(pane){settingCards(body,paneSections(pane));if(pane.id==='general')settingsAbout(body);}
+      if(settingsQuery.trim())settingsSearchResults(body,panes);else if(pane?.render)pane.render(body);else if(pane){settingCards(body,paneSections(pane));if(pane.id==='general')settingsAbout(body);}
     };
     settingsBody();body.scrollTop=scroll;
     if(searching){const input=settingsBox.querySelector('.am-settings-search-field');input?.focus({preventScroll:true});input?.setSelectionRange(input.value.length,input.value.length);}
@@ -5568,7 +5641,7 @@
     renderSettings();
     if(def)settingsBox.querySelector(`.am-settings-row[data-key="${def.key}"]`)?.scrollIntoView({block:'nearest'});
     if(!settingsBox.contains(document.activeElement))settingsBox.focus({preventScroll:true});
-    return settingsBack.isConnected&&!!settingsBox.querySelector('.am-settings-row');
+    return settingsBack.isConnected&&!!settingsBox.querySelector('.am-settings-row,.am-news');
   }
   function closeSettings() {
     if(!settingsBack.isConnected)return;settingsBack.remove();

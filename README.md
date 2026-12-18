@@ -47,7 +47,7 @@ Run the same command again to update, or after a Spotify update removes the them
 
 ## Settings
 
-Open them from **your profile (bottom left) → mcloud**, or with <kbd>⌘</kbd><kbd>⌥</kbd><kbd>,</kbd> (<kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>,</kbd> on Windows). Home, albums and playlists also have a **View Options** menu on <kbd>⌘</kbd><kbd>J</kbd> (<kbd>Ctrl</kbd><kbd>J</kbd>). Most Apple Music looks can be switched back to Spotify’s own.
+Open them from **your profile (bottom left) → mcloud**, or with <kbd>⌘</kbd><kbd>⌥</kbd><kbd>,</kbd> (<kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>,</kbd> on Windows). Home, albums and playlists also have a **View Options** menu on <kbd>⌘</kbd><kbd>J</kbd> (<kbd>Ctrl</kbd><kbd>J</kbd>). Most Apple Music looks can be switched back to Spotify’s own. **What’s New**, the last pane, lists what changed in every version.
 
 ## Uninstall
 

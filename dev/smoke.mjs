@@ -1924,8 +1924,8 @@ try {
     // Playing's icon is the player's Now Playing button, not a lyrics bubble (Spicy Lyrics has that one).
     await page.waitForSelector('#am-settings .am-settings-box[role="dialog"]');
     const tabs = () => page.locator('#am-settings .am-settings-tab').allTextContents();
-    assert.deepEqual(await tabs(), ['Genel', 'Kenar Çubuğu', 'Oynatıcı', 'Şimdi Çalan', 'Ana Sayfa ve Arama', 'Albümler ve Listeler']);
-    assert.deepEqual(await page.locator('#am-settings .am-settings-tab.am-settings-gap').evaluateAll(t => t.map(n => n.dataset.group)), ['sidebar', 'home']);
+    assert.deepEqual(await tabs(), ['Genel', 'Kenar Çubuğu', 'Oynatıcı', 'Şimdi Çalan', 'Ana Sayfa ve Arama', 'Albümler ve Listeler', 'Yenilikler']);
+    assert.deepEqual(await page.locator('#am-settings .am-settings-tab.am-settings-gap').evaluateAll(t => t.map(n => n.dataset.group)), ['sidebar', 'home', 'news']);
     assert.equal(await page.evaluate(() => document.querySelector('#am-settings .am-settings-icon[data-pane="nowplaying"] svg').innerHTML.includes('M14.5 4v16')), true);
     // It reopens on the last pane (Sidebar, where the All Playlists filter check left it), as macOS does; the title names it.
     assert.equal(await page.textContent('#am-settings .am-settings-title'), 'Kenar Çubuğu');
@@ -1954,11 +1954,19 @@ try {
     assert.deepEqual(await page.locator('#am-settings [data-key="appearance"] .am-settings-tile-label').allTextContents(), ['Koyu', 'Açık']);
     await page.click('#am-settings [data-key="accent"] [aria-label="Mavi"]');
     assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--am-accent')), '#0a84ff');
-    assert.equal(await page.textContent('#am-settings .am-settings-about .am-settings-value'), '2.10');
+    assert.equal(await page.textContent('#am-settings .am-settings-about .am-settings-value'), '2.11');
     await page.click('#am-settings .am-settings-about .am-settings-button:has-text("Varsayılanlara Dön…")');
-    assert.deepEqual(await page.locator('#am-settings .am-settings-about .am-settings-button').allTextContents(), ['Vazgeç', 'Varsayılanlara Dön']);
+    assert.deepEqual(await page.locator('#am-settings .am-settings-about .am-settings-button').allTextContents(), ['Yenilikler', 'Vazgeç', 'Varsayılanlara Dön']);
     await page.click('#am-settings .am-settings-about .am-settings-button:has-text("Vazgeç")');
-    assert.deepEqual(await page.locator('#am-settings .am-settings-about .am-settings-button').allTextContents(), ['Varsayılanlara Dön…']);
+    assert.deepEqual(await page.locator('#am-settings .am-settings-about .am-settings-button').allTextContents(), ['Yenilikler', 'Varsayılanlara Dön…']);
+    // What's New, from the version's button or the last tab: a card per release, newest first, the one installed on top.
+    await page.click('#am-settings .am-settings-about .am-settings-button:has-text("Yenilikler")');
+    assert.deepEqual([await page.textContent('#am-settings .am-settings-title'), await page.textContent('#am-settings .am-settings-tab.am-selected')], ['Yenilikler', 'Yenilikler']);
+    const news = await page.evaluate(() => [...document.querySelectorAll('#am-settings .am-news')].map(n => ({ v: n.querySelector('.am-news-version').textContent, on: !!n.querySelector('.am-news-current'), date: n.querySelector('.am-news-date').textContent, kinds: [...n.querySelectorAll('.am-news-kind')].map(k => k.textContent).join(), notes: [...n.querySelectorAll('li')].every(l => l.textContent.trim()) && n.querySelectorAll('li').length > 0 })));
+    assert.deepEqual(news.map(n => n.v), ['2.11', '2.10', '2.9', '2.8', '2.7', '2.6'].map(v => 'mcloud ' + v));
+    assert.deepEqual([news[0].on, news.filter(n => n.on).length, news[0].date, news[0].kinds, news.every(n => n.notes)], [true, 1, 'Aralık 2026', 'Yeni,Geliştirildi,Düzeltildi', true]);
+    await shot('settings-news');
+    await page.click('#am-settings .am-settings-tab:has-text("Genel")');
     // Search: options from every pane, case aside; nothing found says so; Escape empties the field, not the window.
     const field = '#am-settings .am-settings-search-field';
     await page.fill(field, 'KAPAK');
@@ -3533,7 +3541,7 @@ try {
       assert.deepEqual(await english.evaluate(() => window.__menuItems.map(i => i.name)), ['mcloud Settings']);
       const englishSettings = settingsOf(english);
       assert.equal(await englishSettings.state('lang'), 'Same as Spotify');
-      assert.deepEqual(await english.locator('#am-settings .am-settings-tab').allTextContents(), ['General', 'Sidebar', 'Player', 'Now Playing', 'Home & Search', 'Albums & Playlists']);
+      assert.deepEqual(await english.locator('#am-settings .am-settings-tab').allTextContents(), ['General', 'Sidebar', 'Player', 'Now Playing', 'Home & Search', 'Albums & Playlists', 'What’s New']);
       await Promise.all([english.waitForEvent('load'), englishSettings.pick('lang', 'Türkçe', true)]);
       await english.waitForSelector('body.am-ready #am-sidebar');
       assert.equal(await english.textContent('#am-sidebar .am-nav-row >> nth=1'), 'Ana Sayfa');
