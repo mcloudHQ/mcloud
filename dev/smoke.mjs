@@ -1954,7 +1954,7 @@ try {
     assert.deepEqual(await page.locator('#am-settings [data-key="appearance"] .am-settings-tile-label').allTextContents(), ['Koyu', 'Açık']);
     await page.click('#am-settings [data-key="accent"] [aria-label="Mavi"]');
     assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--am-accent')), '#0a84ff');
-    assert.equal(await page.textContent('#am-settings .am-settings-about .am-settings-value'), '2.11');
+    assert.equal(await page.textContent('#am-settings .am-settings-about .am-settings-value'), '2.12');
     await page.click('#am-settings .am-settings-about .am-settings-button:has-text("Varsayılanlara Dön…")');
     assert.deepEqual(await page.locator('#am-settings .am-settings-about .am-settings-button').allTextContents(), ['Yenilikler', 'Vazgeç', 'Varsayılanlara Dön']);
     await page.click('#am-settings .am-settings-about .am-settings-button:has-text("Vazgeç")');
@@ -1963,8 +1963,8 @@ try {
     await page.click('#am-settings .am-settings-about .am-settings-button:has-text("Yenilikler")');
     assert.deepEqual([await page.textContent('#am-settings .am-settings-title'), await page.textContent('#am-settings .am-settings-tab.am-selected')], ['Yenilikler', 'Yenilikler']);
     const news = await page.evaluate(() => [...document.querySelectorAll('#am-settings .am-news')].map(n => ({ v: n.querySelector('.am-news-version').textContent, on: !!n.querySelector('.am-news-current'), date: n.querySelector('.am-news-date').textContent, kinds: [...n.querySelectorAll('.am-news-kind')].map(k => k.textContent).join(), notes: [...n.querySelectorAll('li')].every(l => l.textContent.trim()) && n.querySelectorAll('li').length > 0 })));
-    assert.deepEqual(news.map(n => n.v), ['2.11', '2.10', '2.9', '2.8', '2.7', '2.6'].map(v => 'mcloud ' + v));
-    assert.deepEqual([news[0].on, news.filter(n => n.on).length, news[0].date, news[0].kinds, news.every(n => n.notes)], [true, 1, 'Aralık 2026', 'Yeni,Geliştirildi,Düzeltildi', true]);
+    assert.deepEqual(news.map(n => n.v), ['2.12', '2.11', '2.10', '2.9', '2.8', '2.7', '2.6'].map(v => 'mcloud ' + v));
+    assert.deepEqual([news[0].on, news.filter(n => n.on).length, news[0].date, news[0].kinds, news.every(n => n.notes)], [true, 1, 'Aralık 2026', 'Düzeltildi', true]);
     await shot('settings-news');
     await page.click('#am-settings .am-settings-tab:has-text("Genel")');
     // Search: options from every pane, case aside; nothing found says so; Escape empties the field, not the window.
@@ -4553,6 +4553,32 @@ try {
       await win.click('#am-caption .am-caption-more');
       assert.equal(await win.evaluate(() => !document.getElementById('am-popover').hidden && document.getElementById('am-popover').textContent.includes('mcloud')), true);
       await win.keyboard.press('Escape');
+      // Full screen hides them, their glass too, until the pointer reaches them, as it does the lights (#266).
+      const drawn = () => win.evaluate(() => { const c = document.getElementById('am-caption'); c.getAnimations().forEach(a => a.finish()); return [getComputedStyle(c).opacity, !!document.getElementById('am-caption-glass'), c.classList.contains('am-caption-max')]; });
+      const full = on => win.evaluate(async on => { const done = new Promise(r => document.addEventListener('fullscreenchange', () => requestAnimationFrame(() => requestAnimationFrame(r)), { once: true })); await (on ? document.documentElement.requestFullscreen() : document.exitFullscreen()); await done; }, on);
+      await ws.pick('captionGlass', 'Liquid Glass');
+      await win.mouse.move(700, 500);
+      assert.deepEqual(await drawn(), ['1', true, false]);
+      await full(true);
+      // "…" still has the keyboard's focus from its menu above, which keeps them in view.
+      assert.deepEqual(await drawn(), ['1', false, true]);
+      await win.evaluate(() => document.activeElement.blur());
+      assert.deepEqual(await drawn(), ['0', false, true]);
+      await win.hover('#am-caption .am-caption-zoom');
+      assert.deepEqual(await drawn(), ['1', false, true]);
+      await win.click('#am-caption .am-caption-zoom'); // restores the window, as it does when maximised
+      await win.waitForFunction(() => !document.fullscreenElement);
+      await win.mouse.move(700, 500);
+      await win.waitForFunction(() => !document.getElementById('am-caption').classList.contains('am-caption-fs') && document.getElementById('am-caption-glass'));
+      assert.deepEqual(await drawn(), ['1', true, false]);
+      // Picked while already in full screen: the lights and the theme's buttons both start hidden.
+      await full(true);
+      await ws.pick('windowButtons', 'macOS, sağda'); await win.mouse.move(700, 500);
+      assert.equal(await win.evaluate(() => { const t = document.getElementById('am-traffic'); t.getAnimations().forEach(a => a.finish()); return getComputedStyle(t).opacity; }), '0');
+      await ws.pick('windowButtons', 'Windows, mcloud'); await win.mouse.move(700, 500);
+      assert.equal((await drawn())[0], '0');
+      await full(false);
+      await ws.pick('captionGlass', 'Buzlu');
       // Docked Now Playing: the artwork starts under the capsule (52px), and under Spotify's grey strip (64px) with its buttons.
       const dockedTop = () => win.evaluate(() => { const b = document.body.classList, had = ['am-np-beside', 'am-np-docked'].filter(c => !b.contains(c));
         b.add(...had); const v = getComputedStyle(document.querySelector('#am-nowplaying .am-np-body')).paddingTop; b.remove(...had); return v; });

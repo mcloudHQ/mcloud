@@ -1,11 +1,11 @@
-/* AppleMusicMac 2.11. Local theme UI; no remote scripts or credentials. */
+/* AppleMusicMac 2.12. Local theme UI; no remote scripts or credentials. */
 (async () => {
   if (window.__appleMusicMac) return;
   window.__appleMusicMac = true;
   // Marketplace loads theme.js and user.css from GitHub Pages. Its deploy (.github/workflows/pages.yml) writes the
   // commit here and on both files' first line; jsDelivr and local copies keep 'dev'.
   // VERSION follows the comment on the first line (bump both); the settings window shows it. Its notes: releaseNotes().
-  const VERSION = '2.11';
+  const VERSION = '2.12';
   const BUILD = 'dev', REPO = 'mcloudHQ/mcloud', PAGES = 'https://mcloudhq.github.io/mcloud/';
   const pages = window.__amPages = { build: BUILD };
   // Installs made before Pages stored jsDelivr @main URLs (or raw ones Marketplace sends to jsDelivr). Marketplace
@@ -548,7 +548,15 @@
       const max=(await win?.getWindowState({}))?.state===2;await win?.setWindowState({state:max?1:2});trafficState(!max);
     }catch(e){console.warn('[AppleMusicMac] Window',kind,e);}
   }
-  function trafficState(max){trafficMax=max;trafficBox?.classList.toggle('am-traffic-max',max||!!document.fullscreenElement);drawnBox?.classList.toggle('am-caption-max',max);}
+  function trafficState(max){trafficMax=max;const full=!!document.fullscreenElement;trafficBox?.classList.toggle('am-traffic-max',max||full);drawnBox?.classList.toggle('am-caption-max',max||full);}
+  // Both kinds of buttons hide in full screen until the pointer reaches them (#266), as macOS's do.
+  function trafficFull() {const full=!!document.fullscreenElement;trafficBox?.classList.toggle('am-traffic-fs',full);drawnBox?.classList.toggle('am-caption-fs',full);trafficState(trafficMax);}
+  let trafficWatched=false;
+  function trafficWatch() {
+    if(trafficWatched)return;trafficWatched=true;let resize=0;
+    document.addEventListener('fullscreenchange',()=>{trafficFull();if(trafficOn)syncCaption();});
+    addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(()=>trafficOn&&syncCaption(),300);});
+  }
   // settings.windowButtons 'mcloud' (option C of 15 Nov): Spotify's strip hidden as for the lights, and Windows 11's
   // minimise/maximise/close drawn by the theme (Segoe Fluent's 10px glyphs, close hovers #c42b1c), in a capsule where
   // the native ones sit or flush in the corner (settings.captionShape). Spotify gives no call that opens its app menu, so
@@ -589,12 +597,10 @@
       const b=el('button','am-traffic-'+kind);b.type='button';b.tabIndex=-1;b.setAttribute('aria-label',label);
       b.innerHTML=`<svg viewBox="0 0 14 14" aria-hidden="true">${glyphs[kind]}</svg>`;b.addEventListener('click',event=>trafficAction(kind,event));box.append(b);
     }
-    // As on macOS: grey while the window is in the background, hidden in full screen until the pointer reaches them.
+    // As on macOS: grey while the window is in the background.
     const focus=()=>box.classList.toggle('am-traffic-inactive',!document.hasFocus());
     addEventListener('focus',focus);addEventListener('blur',focus);focus();
-    document.addEventListener('fullscreenchange',()=>{box.classList.toggle('am-traffic-fs',!!document.fullscreenElement);trafficState(trafficMax);if(trafficOn)syncCaption();});
     trafficApi().win?.subscribeWindowState?.({},s=>trafficState(s?.state===2));
-    let resize=0;addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(()=>trafficOn&&syncCaption(),300);});
     return box;
   }
   function trafficSync() {
@@ -610,6 +616,7 @@
     if(lights){trafficBox||=trafficBuild();trafficBox.dataset.side=side;if(!trafficBox.isConnected)document.body.append(trafficBox);}
     else trafficBox?.remove();
     if(drawn){drawnBox||=drawnBuild();if(!drawnBox.isConnected)document.body.append(drawnBox);}else drawnBox?.remove();
+    if(want){trafficWatch();trafficFull();}
     if(want||was||hidden)syncCaption();
     // Spotify sets its strip again while it starts (and on a zoom); the wrapper catches what goes through it.
     if(want&&!was)for(const ms of [1000,2000,4000,8000])setTimeout(()=>trafficOn&&syncCaption(),ms);
@@ -2899,10 +2906,11 @@
   document.addEventListener('transitionend',event=>{if(toolbarGlasses.length&&(boundToolbar?.contains(event.target)||event.target.closest?.('#am-sidebar')))placeGlasses();},true);
   // Option B for the caption backing (settings.captionGlass 'liquid'): one ToolbarGlass per group of Spotify's native
   // buttons, laid on fixed slots where the frosted capsules sit, each with its own lens (no shared pane), dark-tinted
-  // through its light layer (user.css #am-caption-glass) so the white glyphs stay readable in light mode too.
+  // through its light layer (user.css #am-caption-glass) so the white glyphs stay readable in light mode too. In full
+  // screen the theme's own buttons hide, and come back on hover over their frosted fill.
   let captionRoot=null,captionGlasses=[],captionKey='';
   function syncCaptionGlass() {
-    const b=document.body.classList,want=onWindows&&settings.captionGlass==='liquid'&&b.contains('am-windows')&&!b.contains('am-traffic')&&!(b.contains('am-caption-drawn')&&b.contains('am-caption-flush'))&&glassShapes(),key=want?(glassLive()?'lens':'solid'):'';
+    const b=document.body.classList,want=onWindows&&settings.captionGlass==='liquid'&&b.contains('am-windows')&&!b.contains('am-traffic')&&!(b.contains('am-caption-drawn')&&(b.contains('am-caption-flush')||document.fullscreenElement))&&glassShapes(),key=want?(glassLive()?'lens':'solid'):'';
     b.toggle('am-caption-liquid',want);if(key===captionKey)return;captionKey=key;
     captionGlasses.forEach(g=>g.destroy());captionGlasses=[];
     if(!want){captionRoot?.remove();captionRoot=null;return;}
@@ -2910,7 +2918,7 @@
     if(!captionRoot.isConnected)document.body.append(captionRoot);
     captionGlasses=['menu','buttons'].map(kind=>{let slot=captionRoot.querySelector('.am-caption-'+kind);if(!slot){slot=el('div','am-caption-slot am-caption-'+kind);captionRoot.append(slot);}return new ToolbarGlass([slot],false,captionRoot,null);});
   }
-  document.addEventListener('am-settings',syncCaptionGlass);addEventListener('resize',()=>captionGlasses.forEach(g=>g.place()));syncCaptionGlass();
+  document.addEventListener('am-settings',syncCaptionGlass);if(onWindows)document.addEventListener('fullscreenchange',syncCaptionGlass);addEventListener('resize',()=>captionGlasses.forEach(g=>g.place()));syncCaptionGlass();
   function spicyPage() { return document.getElementById('SpicyLyricsPage'); }
   function runSpicyControl(id) {
     const native=document.getElementById(id);
@@ -3388,7 +3396,7 @@
   // supported streams"), and Apple's motion artwork is H.264 or HEVC only, so its options are offered only where it plays.
   const h264=!!document.createElement('video').canPlayType('video/mp4; codecs="avc1.64001f"');
   const hasMedia=v=>!!(v.srcObject||v.getAttribute('src'));
-  const motionTag='mcloud-spicetify/2.11'; // keep in step with the version comment at the top
+  const motionTag='mcloud-spicetify/2.12'; // keep in step with the version comment at the top
   let npMotionToken=0,npMotionStore={};
   try{npMotionStore=JSON.parse(localStorage.getItem('mcloud:motion')||'{}')||{};}catch{}
   const npMotionLookups=new Map();
@@ -5423,6 +5431,8 @@
   // with the theme, so nothing is fetched, and the list is only built when its pane opens. [version, year-month, then
   // { new, better, fixed }]; a release's first entry must be VERSION (smoke checks it).
   const releaseNotes=()=>[
+    ['2.12','2026-12',{
+      fixed:[T('Windows: mcloud’un pencere düğmeleri tam ekranda gizlenir; fare köşeye gelince görünür.','Windows: mcloud’s window buttons hide in full screen, until the pointer reaches their corner.')]}],
     ['2.11','2026-12',{
       new:[
         T('Siyah-Beyaz vurgu rengi: koyu görünümde beyaz, açık görünümde siyah.','Monochrome accent colour: white in the dark appearance, black in the light one.'),
