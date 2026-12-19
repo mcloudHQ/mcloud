@@ -1,4 +1,4 @@
-/* AppleMusicMac 2.11 — reference-proportioned layout for Spotify 1.3.x. */
+/* AppleMusicMac 2.12 — reference-proportioned layout for Spotify 1.3.x. */
 :root {
  --am-side:clamp(220px,15.5vw,300px); --am-header:76px; --am-page-top:56px; --am-pad:clamp(28px,2.6vw,48px); --am-font:clamp(13px,.98vw,20px);
  --am-accent:#fa2d48; --am-accent-focus:var(--am-accent-focus);
@@ -2425,6 +2425,9 @@ body.am-caption-liquid #am-caption :is(.am-caption-more,.am-caption-strip) {back
 #am-caption.am-caption-inactive button:not(:hover) {color:color-mix(in srgb,var(--am-cap-glyph) 40%,transparent)}
 #am-caption .am-caption-in,#am-caption.am-caption-max .am-caption-out {display:none}
 #am-caption.am-caption-max .am-caption-in {display:inline}
+/* Full screen (#266): hidden until the pointer or the keyboard reaches them, and while "…" has its menu open. */
+#am-caption {transition:opacity .2s}
+#am-caption.am-caption-fs:not(:hover,:has(:focus-visible),:has([aria-expanded="true"])) {opacity:0}
 /* In the corner: Windows' own geometry, flat, no backing; "…" flat over the sidebar's top-left. */
 body.am-caption-flush #am-caption :is(.am-caption-more,.am-caption-strip) {top:0;height:32px;border-radius:0;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 body.am-caption-flush #am-caption .am-caption-strip {right:0}
