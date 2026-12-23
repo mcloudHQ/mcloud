@@ -991,7 +991,12 @@ try {
       const m = portal.querySelector('[data-testid="playlist-edit-details-modal"]'), grid = m.children[1], art = grid.querySelector('div:has(> div.main-entityHeader-image)'), cancel = m.firstElementChild.querySelector('button'), save = m.querySelector('[data-testid$="save-button"]');
       const r = n => n.getBoundingClientRect(), mr = r(m), ar = r(art), out = [m.offsetWidth, getComputedStyle(grid).gridTemplateColumns.split(' ').length, art.offsetWidth, Math.round((ar.left + ar.right) / 2 - (mr.left + mr.right) / 2),
         getComputedStyle(cancel, '::after').content, Math.round(r(save).left - r(cancel).right), Math.round(r(save).top - r(cancel).top), r(save).top > r(grid.querySelector('p')).bottom];
-      portal.remove(); return out; }), [340, 1, 160, 0, '"Vazgeç"', 8, 0, true]);
+      // A refused cover puts Spotify's message between the header and the grid (1.3.13's markup): the same layout under it,
+      // the message as tall as its text and in line with the fields.
+      m.firstElementChild.insertAdjacentHTML('afterend', '<div role="alert"><div style="height:32px;margin:0 24px 16px;padding:0 8px"><p data-encore-id="text" style="display:flex;align-items:center;height:100%"><svg></svg>Image too small. Images must be at least 300x300, and this line is long enough to wrap.</p></div></div>');
+      const note = m.children[1].firstElementChild, name = r(grid.querySelector('input[type="text"]')), nr = r(note);
+      out.push(getComputedStyle(grid).gridTemplateColumns.split(' ').length, nr.left === name.left && nr.right === name.right, note.scrollHeight <= note.offsetHeight && note.offsetHeight > 32, r(art).top > nr.bottom, Math.round(r(save).left - r(cancel).right), Math.round(r(save).top - r(cancel).top), r(cancel).top > r(grid.querySelector('p')).bottom);
+      portal.remove(); return out; }), [340, 1, 160, 0, '"Vazgeç"', 8, 0, true, 1, true, true, true, 8, 0, true]);
     // Credits' Encore list rows: a grey caption over one rounded group, a hairline between rows.
     assert.deepEqual(await page.evaluate(() => { const d = document.createElement('dialog'), card = document.createElement('div'), sec = document.createElement('div');
       sec.innerHTML = '<span data-encore-id="text">Artist</span><div data-encore-id="listRow">A<button data-encore-id="buttonSecondary">Follow</button></div><div data-encore-id="listRow">B</div>'; card.append(sec); d.append(card); document.querySelector('.Root').append(d); d.showModal();
@@ -1818,6 +1823,25 @@ try {
       out.push(new Set(rows.map(r => Math.round(r.lastElementChild.getBoundingClientRect().left))).size, [...other.querySelectorAll('[data-am-glyph]')].length);
       account.remove(); other.remove(); return out;
     }), [true, true, true, true, true, true, false, true, 'none', 1, 0]);
+  });
+
+  // Spotify 1.3.13's menu layout empties the icon slot of most rows (hidden by its own CSS when a list has no icon at all,
+  // as Share's): they get the theme's icon by their label, before the shortcut key. Rows with an icon keep Spotify's, and
+  // a label the theme does not know keeps the empty slot.
+  await check('menu rows Spotify leaves without their icon get the theme\'s (Share, Go to artist, …)', async () => {
+    await page.evaluate(async () => {
+      const row = (label, slot = '', key = '', more = '') => `<div data-encore-id="menuRow" role="menuitem" ${more} style="display:flex;align-items:center;gap:8px"><div class="mock-slot">${slot}</div><div style="flex:1"><span>${label}</span></div><div>${key && `<span>${key}</span>`}</div></div>`;
+      const icon = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M7 1h2v6h6v2H9v6H7V9H1V7h6z"/></svg>', line = '<div data-encore-id="menuDivider" role="separator"></div>';
+      const tip = document.createElement('div'); tip.id = 'mock-v2'; tip.setAttribute('data-tippy-root', ''); tip.style.cssText = 'position:absolute;inset:0px auto auto 0px;z-index:9999;transform:translate(420px,200px)';
+      tip.innerHTML = `<style>#mock-v2 .mock-slot { width: 16px; display: none } #mock-v2 [role="menu"]:has(.mock-slot:not(:empty)) .mock-slot { display: flex } #mock-v2 [role="menu"] { width: 270px; line-height: 0 }</style><div id="context-menu"><div data-encore-id="menu" role="menu">${row('Add to queue', icon, 'Q')}${row('Exclude from your taste profile')}${line}${row('Go to song radio', '', 'R')}${row('Go to artist', '', 'A')}${row('Go to album', '', 'A')}${row('View credits')}${row('Another extension')}${line}${row('Share', icon, 'S', 'aria-haspopup="menu" aria-expanded="true" data-has-submenu="true"')}</div>`
+        + `<div><div data-encore-id="popover" style="position:absolute;z-index:100000;top:180px;left:285px"><div data-encore-id="menu" role="menu" data-depth="1" style="width:190px">${row('Copy link to Song')}${row('Embed track')}</div></div></div></div>`;
+      document.body.append(tip); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    });
+    await shot('menu-icons');
+    assert.deepEqual(await page.evaluate(() => { const tip = document.getElementById('mock-v2'), rows = [...tip.querySelectorAll('[data-encore-id="menuRow"]')];
+      const out = rows.map(r => { const s = r.firstElementChild, before = getComputedStyle(s, '::before'); return s.hasAttribute('data-am-glyph') && s.getBoundingClientRect().width === 14 && before.width === '14px' && /^url\("data:image\/svg/.test(before.maskImage || before.webkitMaskImage) && s.style.getPropertyValue('--am-glyph'); });
+      const icons = out.filter(Boolean), kept = getComputedStyle(rows[0].querySelector('svg')).display !== 'none'; tip.remove();
+      return [out.map(Boolean), new Set(icons).size, kept]; }), [[false, true, true, true, true, true, false, false, true, true], 7, true]);
   });
 
   await check('a Spotify menu that opens inside a sheet gets the theme\'s menu (#59)', async () => {
