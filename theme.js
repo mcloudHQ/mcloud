@@ -5432,7 +5432,8 @@
   // { new, better, fixed }]; a release's first entry must be VERSION (smoke checks it).
   const releaseNotes=()=>[
     ['2.12','2026-12',{
-      fixed:[T('Windows: mcloud’un pencere düğmeleri tam ekranda gizlenir; fare köşeye gelince görünür.','Windows: mcloud’s window buttons hide in full screen, until the pointer reaches their corner.')]}],
+      fixed:[T('Windows: mcloud’un pencere düğmeleri tam ekranda gizlenir; fare köşeye gelince görünür.','Windows: mcloud’s window buttons hide in full screen, until the pointer reaches their corner.'),
+        T('Çalma listesini düzenlerken çıkan uyarı (örneğin kapak resmi çok küçükse) pencerenin düzenini bozmaz.','A message while editing a playlist (such as a cover image that is too small) no longer breaks the window’s layout.')]}],
     ['2.11','2026-12',{
       new:[
         T('Siyah-Beyaz vurgu rengi: koyu görünümde beyaz, açık görünümde siyah.','Monochrome accent colour: white in the dark appearance, black in the light one.'),
