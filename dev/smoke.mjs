@@ -1820,6 +1820,25 @@ try {
     }), [true, true, true, true, true, true, false, true, 'none', 1, 0]);
   });
 
+  // Spotify 1.3.13's menu layout empties the icon slot of most rows (hidden by its own CSS when a list has no icon at all,
+  // as Share's): they get the theme's icon by their label, before the shortcut key. Rows with an icon keep Spotify's, and
+  // a label the theme does not know keeps the empty slot.
+  await check('menu rows Spotify leaves without their icon get the theme\'s (Share, Go to artist, …)', async () => {
+    await page.evaluate(async () => {
+      const row = (label, slot = '', key = '', more = '') => `<div data-encore-id="menuRow" role="menuitem" ${more} style="display:flex;align-items:center;gap:8px"><div class="mock-slot">${slot}</div><div style="flex:1"><span>${label}</span></div><div>${key && `<span>${key}</span>`}</div></div>`;
+      const icon = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M7 1h2v6h6v2H9v6H7V9H1V7h6z"/></svg>', line = '<div data-encore-id="menuDivider" role="separator"></div>';
+      const tip = document.createElement('div'); tip.id = 'mock-v2'; tip.setAttribute('data-tippy-root', ''); tip.style.cssText = 'position:absolute;inset:0px auto auto 0px;z-index:9999;transform:translate(420px,200px)';
+      tip.innerHTML = `<style>#mock-v2 .mock-slot { width: 16px; display: none } #mock-v2 [role="menu"]:has(.mock-slot:not(:empty)) .mock-slot { display: flex } #mock-v2 [role="menu"] { width: 270px; line-height: 0 }</style><div id="context-menu"><div data-encore-id="menu" role="menu">${row('Add to queue', icon, 'Q')}${row('Exclude from your taste profile')}${line}${row('Go to song radio', '', 'R')}${row('Go to artist', '', 'A')}${row('Go to album', '', 'A')}${row('View credits')}${row('Another extension')}${line}${row('Share', icon, 'S', 'aria-haspopup="menu" aria-expanded="true" data-has-submenu="true"')}</div>`
+        + `<div><div data-encore-id="popover" style="position:absolute;z-index:100000;top:180px;left:285px"><div data-encore-id="menu" role="menu" data-depth="1" style="width:190px">${row('Copy link to Song')}${row('Embed track')}</div></div></div></div>`;
+      document.body.append(tip); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    });
+    await shot('menu-icons');
+    assert.deepEqual(await page.evaluate(() => { const tip = document.getElementById('mock-v2'), rows = [...tip.querySelectorAll('[data-encore-id="menuRow"]')];
+      const out = rows.map(r => { const s = r.firstElementChild, before = getComputedStyle(s, '::before'); return s.hasAttribute('data-am-glyph') && s.getBoundingClientRect().width === 14 && before.width === '14px' && /^url\("data:image\/svg/.test(before.maskImage || before.webkitMaskImage) && s.style.getPropertyValue('--am-glyph'); });
+      const icons = out.filter(Boolean), kept = getComputedStyle(rows[0].querySelector('svg')).display !== 'none'; tip.remove();
+      return [out.map(Boolean), new Set(icons).size, kept]; }), [[false, true, true, true, true, true, false, false, true, true], 7, true]);
+  });
+
   await check('a Spotify menu that opens inside a sheet gets the theme\'s menu (#59)', async () => {
     // Shared with: the Listener ▾ menu (Leave playlist) is a [data-tippy-root] inside the react-modal's dialog.
     await page.evaluate(() => { const portal = document.createElement('div'); portal.className = 'ReactModalPortal'; portal.id = 'mock-sheet-menu';

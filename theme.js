@@ -114,6 +114,8 @@
     lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     ban:'<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',
     credits:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+    code:'<path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.6 5l-3.2 14"/>',
+    flag:'<path d="M6 21V4M6 4.8c4-2.2 7.5 2.2 12.5 0v9c-5 2.2-8.5-2.2-12.5 0"/>',
     radio:'<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/>',
     pause:'<rect x="6.4" y="4.9" width="4" height="14.2" rx="1.1" fill="currentColor" stroke="none"/><rect x="13.6" y="4.9" width="4" height="14.2" rx="1.1" fill="currentColor" stroke="none"/>',
     next:'<path d="m.3 5.4 11.7 6.6L.3 18.6zm11.7 0 11.7 6.6L12 18.6z" fill="currentColor" stroke="none"/>',
@@ -1995,7 +1997,7 @@
           // Rich rows (Your Updates: a picture, two lines, a dot) are Encore list rows: their picture is content.
           if(item.querySelector('[data-encore-id="listRow"]'))continue;
           if(first&&first!==item.lastElementChild&&!first.textContent.trim()){
-            const glyph=account&&accountGlyph(item);if(glyph){first.dataset.amGlyph='';first.style.setProperty('--am-glyph',glyphMask(glyph));}
+            const glyph=account?accountGlyph(item):!first.firstElementChild&&rowGlyph(first);if(glyph){first.dataset.amGlyph='';first.style.setProperty('--am-glyph',glyphMask(glyph));}
             first.dataset.amIcon='';continue;
           }
           const text=document.createTreeWalker(item,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.data.trim()?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP}).nextNode();
@@ -2118,6 +2120,23 @@
     if(text==='Home config')return 'layout';
     if(text==='mcloud Ayarları'||text==='mcloud Settings')return 'mcloud';
     return '';
+  }
+  // Spotify's new menu layout (1.3.13) keeps the icons of a few rows only and leaves the others' slot empty: Copy link and
+  // Embed (the whole Share submenu), Go to artist, View credits and more. Those get the theme's icon the same way, found
+  // by Spotify's own label, so in any language; a row that still has Spotify's icon keeps it. The label is the first text
+  // after the slot (the row's own text ends in its shortcut key).
+  const rowGlyphKeys={
+    link:['track','album','episode','show','book','concert','venue','generic'].map(k=>`context-menu.copy-${k}-link`).concat('context-menu.copy-spotify-uri',['artist','author','playlist','profile'].map(k=>`contextmenu.share.copy-${k}-link`)),
+    code:['ewg.title',...['track','album','artist','playlist','episode','show','audiobook'].map(k=>'ewg.title.'+k)],
+    radio:['contextmenu.go-to-song-radio','contextmenu.go-to-artist-radio'],person:['contextmenu.go-to-artist'],disc:['contextmenu.go-to-album'],
+    credits:['contextmenu.show-credits','context-menu.episode-page-link'],ban:['contextmenu.exclude-from-recommendations'],check:['contextmenu.include-in-recommendations','contextmenu.unfollow'],
+    eyeOff:['song','in-playlist','in-album'].map(k=>'web-player.feedback.hide-'+k),minus:['contextmenu.remove-from-playlist','contextmenu.remove-from-queue'],trash:['contextmenu.delete'],
+    profile:['contextmenu.make-public','contextmenu.make-secret'],lock:['contextmenu.make-playlist-public','contextmenu.make-playlist-private'],flag:['contextmenu.report'],
+  };
+  function rowGlyph(slot) {
+    const labels=rowGlyph.labels||=new Map(Object.entries(rowGlyphKeys).flatMap(([icon,keys])=>keys.map(key=>[spotifyText(key),icon])));
+    let n=slot.nextElementSibling;while(n&&!n.textContent.trim())n=n.nextElementSibling;
+    return n&&labels.get(document.createTreeWalker(n,NodeFilter.SHOW_TEXT,t=>t.data.trim()?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP).nextNode().data.trim())||'';
   }
   const glyphMasks=new Map();
   const glyphMask=name=>{if(!glyphMasks.has(name))glyphMasks.set(name,`url("data:image/svg+xml,${encodeURIComponent(svg(name).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))}")`);return glyphMasks.get(name);};
@@ -5432,7 +5451,9 @@
   // { new, better, fixed }]; a release's first entry must be VERSION (smoke checks it).
   const releaseNotes=()=>[
     ['2.12','2026-12',{
-      fixed:[T('Windows: mcloud’un pencere düğmeleri tam ekranda gizlenir; fare köşeye gelince görünür.','Windows: mcloud’s window buttons hide in full screen, until the pointer reaches their corner.')]}],
+      fixed:[
+        T('Sağ tık menüsünde ve Paylaş’ta boş kalan ikonlar geri geldi.','The icons missing from the right-click menu and Share are back.'),
+        T('Windows: mcloud’un pencere düğmeleri tam ekranda gizlenir; fare köşeye gelince görünür.','Windows: mcloud’s window buttons hide in full screen, until the pointer reaches their corner.')]}],
     ['2.11','2026-12',{
       new:[
         T('Siyah-Beyaz vurgu rengi: koyu görünümde beyaz, açık görünümde siyah.','Monochrome accent colour: white in the dark appearance, black in the light one.'),

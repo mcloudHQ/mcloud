@@ -997,7 +997,8 @@ body.am-solid [data-encore-id="tooltip"][role="tooltip"] {background:var(--am-me
 :is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) :is(svg,img)[data-am-icon] {flex-basis:12px!important;width:12px!important;height:12px!important;margin:0 1px!important}
 :is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [data-am-icon] :is(svg,img) {width:12px!important;height:12px!important}
 /* The account menu's icons (theme.js, accountGlyph, #236): the theme's line set as a mask on each row's icon slot, in
-   place of Spicetify's own two, so every label sits behind the same column. */
+   place of Spicetify's own two, so every label sits behind the same column. Rows Spotify's new menu layout leaves
+   without their icon (rowGlyph: Copy link, Embed, Go to artist, …) take theirs the same way. */
 :is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [data-am-glyph]::before {content:"";flex:none;width:14px;height:14px;background:currentColor;-webkit-mask:var(--am-glyph) center/contain no-repeat;mask:var(--am-glyph) center/contain no-repeat}
 :is(body > [data-tippy-root],:is(dialog,[role="dialog"],[data-am-preview]) [data-tippy-root],[data-am-menu]) [data-am-glyph] > * {display:none!important}
 /* Liked Songs' cover is Music's Favourite Songs one, fitted to Music's (macOS 27): a light grey square and Apple's red rounded
