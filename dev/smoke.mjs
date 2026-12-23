@@ -991,7 +991,12 @@ try {
       const m = portal.querySelector('[data-testid="playlist-edit-details-modal"]'), grid = m.children[1], art = grid.querySelector('div:has(> div.main-entityHeader-image)'), cancel = m.firstElementChild.querySelector('button'), save = m.querySelector('[data-testid$="save-button"]');
       const r = n => n.getBoundingClientRect(), mr = r(m), ar = r(art), out = [m.offsetWidth, getComputedStyle(grid).gridTemplateColumns.split(' ').length, art.offsetWidth, Math.round((ar.left + ar.right) / 2 - (mr.left + mr.right) / 2),
         getComputedStyle(cancel, '::after').content, Math.round(r(save).left - r(cancel).right), Math.round(r(save).top - r(cancel).top), r(save).top > r(grid.querySelector('p')).bottom];
-      portal.remove(); return out; }), [340, 1, 160, 0, '"Vazgeç"', 8, 0, true]);
+      // A refused cover puts Spotify's message between the header and the grid (1.3.13's markup): the same layout under it,
+      // the message as tall as its text and in line with the fields.
+      m.firstElementChild.insertAdjacentHTML('afterend', '<div role="alert"><div style="height:32px;margin:0 24px 16px;padding:0 8px"><p data-encore-id="text" style="display:flex;align-items:center;height:100%"><svg></svg>Image too small. Images must be at least 300x300, and this line is long enough to wrap.</p></div></div>');
+      const note = m.children[1].firstElementChild, name = r(grid.querySelector('input[type="text"]')), nr = r(note);
+      out.push(getComputedStyle(grid).gridTemplateColumns.split(' ').length, nr.left === name.left && nr.right === name.right, note.scrollHeight <= note.offsetHeight && note.offsetHeight > 32, r(art).top > nr.bottom, Math.round(r(save).left - r(cancel).right), Math.round(r(save).top - r(cancel).top), r(cancel).top > r(grid.querySelector('p')).bottom);
+      portal.remove(); return out; }), [340, 1, 160, 0, '"Vazgeç"', 8, 0, true, 1, true, true, true, 8, 0, true]);
     // Credits' Encore list rows: a grey caption over one rounded group, a hairline between rows.
     assert.deepEqual(await page.evaluate(() => { const d = document.createElement('dialog'), card = document.createElement('div'), sec = document.createElement('div');
       sec.innerHTML = '<span data-encore-id="text">Artist</span><div data-encore-id="listRow">A<button data-encore-id="buttonSecondary">Follow</button></div><div data-encore-id="listRow">B</div>'; card.append(sec); d.append(card); document.querySelector('.Root').append(d); d.showModal();
