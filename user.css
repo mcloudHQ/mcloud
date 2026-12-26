@@ -1415,8 +1415,10 @@ body.am-tglass-on #global-nav-bar form[role="search"] input:focus {box-shadow:0 
 /* Spicy Lyrics mounts its page in Spotify's scroll viewport, beside the padded content, and sizes everything from
    its own width (container-type:size). The page moves beside the sidebar so it lays out in the visible area; its
    artwork background reaches back under the glass sidebar through the clip margin. That margin takes a plain length
-   only (no var() or clamp()); a wide one is harmless, since Spotify's main view clips the page's other edges. */
-body.am-ready:not(.am-spicy-fullscreen) #SpicyLyricsPage:not(.Fullscreen,.CardMode) {left:var(--am-side)!important;width:calc(100% - var(--am-side))!important;overflow:clip!important;overflow-clip-margin:800px}
+   only (no var() or clamp()); a wide one draws nothing past the window, since Spotify's main view clips the page's
+   other edges. But what shows in the margin also counts as scrollable: anything of Spicy's a few pixels past its page
+   gave Spotify's viewport scrollbars at the window's bottom and right. contain:layout keeps it out of that count. */
+body.am-ready:not(.am-spicy-fullscreen) #SpicyLyricsPage:not(.Fullscreen,.CardMode) {left:var(--am-side)!important;width:calc(100% - var(--am-side))!important;overflow:clip!important;overflow-clip-margin:800px;contain:layout!important}
 body.am-ready:not(.am-spicy-fullscreen) #SpicyLyricsPage:not(.Fullscreen,.CardMode) .spicy-dynamic-bg {left:calc(-1 * var(--am-side))!important;width:calc(100% + var(--am-side))!important}
 /* Spicy's view controls (close, fullscreen, translate…) sit 24px from its page's top or bottom, but the page starts
    under the toolbar and ends under the player, which covered them (#7). They move below the toolbar and above the
