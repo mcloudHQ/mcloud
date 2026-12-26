@@ -2484,12 +2484,14 @@ body.am-light :is(#am-traffic,.am-settings-lights).am-traffic-inactive:not(:hove
 :is(#am-traffic,.am-settings-lights) button:disabled::before,:is(#am-traffic,.am-settings-lights) button:disabled svg {display:none}
 #am-traffic.am-traffic-fs:not(:hover) {opacity:0}
 
-/* Home as Apple Music's (issue #84, settings.homeStyle): cards without a plate or hover fill, 8px artwork, 13px text,
+/* Home as Apple Music's (issue #84, settings.homeStyle): cards without a plate or hover fill, 8px artwork,
+   text at Music's sizes (measured live at four window widths, the same at each: names and artists 12pt regular on 15pt
+   lines, the first baseline 19pt under the artwork; shelf titles 15pt semibold, their baseline 17pt over it),
    round glass play (bottom left) and "…" (bottom right, .am-card-more, added by theme.js) over the artwork on hover,
    bold shelf titles without "Show all". Spotify's cards are 12px apart inside their 12px padding; 8px keeps Apple's
    16px gap and the row moves 4px in so the artwork lines up with the shelf title, as Apple's does (#125). */
 body.am-home-apple .am-native-main [data-testid="component-shelf"] [role="row"] {margin-inline:4px}
-body.am-home-apple .am-native-main [data-encore-id="card"] {padding:0 8px!important;gap:6px!important;background:none!important;box-shadow:none!important}
+body.am-home-apple .am-native-main [data-encore-id="card"] {padding:0 8px!important;gap:7px!important;background:none!important;box-shadow:none!important}
 body.am-home-apple .am-native-main [data-encore-id="card"]::after {display:none!important}
 body.am-home-apple .am-native-main [data-encore-id="card"] :is(img,.main-cardImage-imageWrapper,[data-encore-id="card"] div:has(> div > img):not(.main-cardImage-imageWrapper *)) {border-radius:8px!important}
 body.am-home-apple .am-native-main [data-encore-id="card"] :is(.main-cardImage-imageWrapper,[data-encore-id="card"] div:has(> div > img):not(.main-cardImage-imageWrapper *)) {box-shadow:0 0 0 1px rgb(var(--am-ink,255 255 255)/.06) inset}
@@ -2508,8 +2510,8 @@ body.am-home-apple .am-native-main [data-encore-id="card"][aria-labelledby*=":ar
 body.am-home-apple .am-native-main [data-encore-id="card"][data-am-no-photo] div:has(> div > img) {background:var(--am-art-empty);border-radius:50%}
 :is(body.am-home-apple .am-native-main [data-encore-id="card"][data-am-no-photo],[data-am-no-photo]:is(.am-card-art,.am-artist-art),body.am-home-apple .am-native-main [data-am-shortcut] [data-am-no-photo],#search-dropdown [role="row"]:has([id$="-title"] a[href*="/artist/"]) [data-am-no-photo]) img {opacity:0!important}
 :is(body.am-home-apple .am-native-main [data-encore-id="card"][aria-labelledby*=":artist:"] .main-card-imagePlaceholder,body.am-home-apple .am-native-main [data-encore-id="card"][data-am-no-photo] div:has(> div > img),[data-am-no-photo]:is(.am-card-art,.am-artist-art),body.am-home-apple .am-native-main [data-am-shortcut] [data-am-no-photo],#search-dropdown [role="row"]:has([id$="-title"] a[href*="/artist/"]) [data-am-no-photo],.am-card-round[data-uri^="spotify:artist:"] .am-card-art:not(:has(img[src])),.am-artist-art:not(:has(img)))::after {content:"";position:absolute;inset:0;background:rgb(var(--am-ink)/.16);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cmask id='m'%3E%3Crect width='100' height='100' fill='%23fff'/%3E%3Cpath d='M70.0 46.0L51.8 27.9' stroke='%23000' stroke-width='2.4'/%3E%3C/mask%3E%3Cg mask='url%28%23m%29'%3E%3Ccircle cx='62.0' cy='35.9' r='10.0' fill='%23fff'/%3E%3C/g%3E%3Cg fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M57.8 45.0L33.0 68.3L30.0 65.3L52.9 40.2Z' stroke-width='2.2'/%3E%3Cpath d='M31.5 66.8L29.2 69.1' stroke-width='3'/%3E%3Cpath d='M50.0 53.4L50.4 69.4' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E") center/100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cmask id='m'%3E%3Crect width='100' height='100' fill='%23fff'/%3E%3Cpath d='M70.0 46.0L51.8 27.9' stroke='%23000' stroke-width='2.4'/%3E%3C/mask%3E%3Cg mask='url%28%23m%29'%3E%3Ccircle cx='62.0' cy='35.9' r='10.0' fill='%23fff'/%3E%3C/g%3E%3Cg fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M57.8 45.0L33.0 68.3L30.0 65.3L52.9 40.2Z' stroke-width='2.2'/%3E%3Cpath d='M31.5 66.8L29.2 69.1' stroke-width='3'/%3E%3Cpath d='M50.0 53.4L50.4 69.4' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E") center/100% no-repeat}
-body.am-home-apple .am-native-main [data-encore-id="card"] [data-encore-id="cardTitle"] {font-size:13px!important;font-weight:500!important;line-height:1.3!important;letter-spacing:0}
-body.am-home-apple .am-native-main [data-encore-id="card"] [data-encore-id="cardSubtitle"] {font-size:13px!important;line-height:1.3!important;color:var(--am-sub)!important}
+body.am-home-apple .am-native-main [data-encore-id="card"] [data-encore-id="cardTitle"] {font-size:12px!important;font-weight:400!important;line-height:15px!important;letter-spacing:0;color:var(--am-label)!important}
+body.am-home-apple .am-native-main [data-encore-id="card"] [data-encore-id="cardSubtitle"] {font-size:12px!important;line-height:15px!important;color:var(--am-sub)!important}
 /* Text starts the same distance under the artwork on every card (#163). A playlist whose name is in its artwork has a
    zero-height title that keeps its gap, so with Spotify's gap its subtitle started 5px lower than another card's title.
    Titles stay on one line (Spotify's inline clamp is 2), so a row's cards keep their text in step. */
@@ -2744,7 +2746,9 @@ body.am-feed .am-native-main ul[role="treegrid"] > div [data-encore-id="listRow"
 body.am-feed .am-feed-filter {margin:2px 0 0}
 body.am-feed .am-feed-filter + * {display:none!important}
 body:not(.am-feed) .am-feed-filter {display:none}
-body.am-home-apple .am-native-main [data-testid="component-shelf"] [data-encore-id="listRowTitle"] {font-size:17px!important;font-weight:700!important;letter-spacing:-.01em}
+body.am-home-apple .am-native-main [data-testid="component-shelf"] [data-encore-id="listRowTitle"] {font-size:15px!important;font-weight:600!important;line-height:18px!important;letter-spacing:0}
+body.am-home-apple .am-native-main [data-testid="component-shelf"] [data-encore-id="listRowTitle"] a {color:var(--am-label)!important}
+body.am-home-apple .am-native-main [data-testid="component-shelf"] > div > [data-encore-id="listRow"]:has([data-encore-id="listRowTitle"]) {margin-block-end:13px!important}
 /* A shelf title that opens the whole section ends in Apple's chevron (#125), drawn as the artist page's shelf titles. */
 :root {--am-shelf-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 4 8 8-8 8'/%3E%3C/svg%3E")}
 body.am-home-apple .am-native-main [data-testid="component-shelf"] [data-encore-id="listRowTitle"] a[href]::after {content:"";display:inline-block;width:14px;height:14px;margin-inline-start:3px;vertical-align:-2px;background:rgb(var(--am-ink,255 255 255)/.627);-webkit-mask:var(--am-shelf-chevron) center/contain no-repeat;mask:var(--am-shelf-chevron) center/contain no-repeat}
@@ -2812,7 +2816,7 @@ body.am-mix-titles [data-encore-id="card"]:has(img:is([src^="https://pickasso.sp
    the band's lower edge and a second line grows into the band's empty top. The box is not the pseudo-elements'
    containing block in Spotify's cards, so its overflow does not clip them: ::before rounds itself (#84). */
 .am-mix-ready[data-am-mix-style="band"]:not(.am-mix-plain)::before {background:linear-gradient(var(--am-mix-band),var(--am-mix-band)) top/100% 31.5cqw no-repeat,var(--am-mix-photo) 50% 18cqw/100% auto no-repeat,var(--am-mix-band)}
-.am-mix-ready[data-am-mix-style="band"]::after {content:attr(data-am-mix);left:0;right:0;bottom:calc(100% - 31.5cqw);padding:0 4.6cqw 1.7cqw 4.1cqw;color:#000000e0;font-size:12.9cqw;font-weight:550;line-height:1.08;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.am-mix-ready[data-am-mix-style="band"]::after {content:attr(data-am-mix);left:0;right:0;bottom:calc(100% - 31.5cqw);padding:0 4.6cqw 1.7cqw 4.1cqw;color:#000;font-size:12.9cqw;font-weight:550;line-height:1.08;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 /* The name bobs gently up and down in the band, as on Apple's editorial covers (#228: ±1.3cqw, about 4px at 270px, an
    8.8s loop, eased both ways; the name stays inside the band). A transform, so the compositor moves it. Only on a
    playlist page's own cover and the card under the pointer (theme.js, body.am-mix-motion). */
