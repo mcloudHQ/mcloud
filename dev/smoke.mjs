@@ -1988,7 +1988,7 @@ try {
     assert.deepEqual([await page.textContent('#am-settings .am-settings-title'), await page.textContent('#am-settings .am-settings-tab.am-selected')], ['Yenilikler', 'Yenilikler']);
     const news = await page.evaluate(() => [...document.querySelectorAll('#am-settings .am-news')].map(n => ({ v: n.querySelector('.am-news-version').textContent, on: !!n.querySelector('.am-news-current'), date: n.querySelector('.am-news-date').textContent, kinds: [...n.querySelectorAll('.am-news-kind')].map(k => k.textContent).join(), notes: [...n.querySelectorAll('li')].every(l => l.textContent.trim()) && n.querySelectorAll('li').length > 0 })));
     assert.deepEqual(news.map(n => n.v), ['2.12', '2.11', '2.10', '2.9', '2.8', '2.7', '2.6'].map(v => 'mcloud ' + v));
-    assert.deepEqual([news[0].on, news.filter(n => n.on).length, news[0].date, news[0].kinds, news.every(n => n.notes)], [true, 1, 'Aralık 2026', 'Düzeltildi', true]);
+    assert.deepEqual([news[0].on, news.filter(n => n.on).length, news[0].date, news[0].kinds, news.every(n => n.notes)], [true, 1, 'Aralık 2026', 'Geliştirildi,Düzeltildi', true]);
     await shot('settings-news');
     await page.click('#am-settings .am-settings-tab:has-text("Genel")');
     // Search: options from every pane, case aside; nothing found says so; Escape empties the field, not the window.
@@ -4185,8 +4185,9 @@ try {
     assert.deepEqual(await page.evaluate(() => {
       const q = s => document.querySelector('#mock-home125 ' + s), cs = (s, p) => getComputedStyle(q(s))[p];
       return [cs('[data-encore-id="cardTitle"]', 'fontSize'), cs('[data-encore-id="cardSubtitle"] a', 'fontSize'), cs('[data-encore-id="listRowTitle"] [href]', 'textDecorationLine'),
-        getComputedStyle(q('[data-encore-id="listRowTitle"] a'), '::after').maskImage.startsWith('url('), cs('[data-encore-id="listRow"] > div:last-child a', 'display')];
-    }), ['13px', '13px', 'none', true, 'none']);
+        getComputedStyle(q('[data-encore-id="listRowTitle"] a'), '::after').maskImage.startsWith('url('), cs('[data-encore-id="listRow"] > div:last-child a', 'display'),
+        cs('[data-encore-id="cardTitle"]', 'fontWeight'), cs('[data-encore-id="cardTitle"]', 'lineHeight'), cs('[data-encore-id="listRowTitle"]', 'fontSize'), cs('[data-encore-id="listRowTitle"]', 'fontWeight')];
+    }), ['12px', '12px', 'none', true, 'none', '400', '15px', '15px', '600'], 'text at the sizes measured in Music');
     await page.hover('#mock-home125 [data-encore-id="card"] a[href^="/album"]');
     assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#mock-home125 [data-encore-id="card"] a[href^="/album"]')).textDecorationLine), 'none', 'a card title is not underlined on hover');
     // #163: a title hidden in the artwork keeps its flex gap, so the subtitle started lower than another card's title;

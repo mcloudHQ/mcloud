@@ -5451,6 +5451,8 @@
   // { new, better, fixed }]; a release's first entry must be VERSION (smoke checks it).
   const releaseNotes=()=>[
     ['2.12','2026-12',{
+      better:[
+        T('Ana sayfadaki kart ve başlık yazıları Apple Music’teki boyutlarda.','Card names and section titles on Home are the size they are in Apple Music.')],
       fixed:[
         T('Sağ tık menüsünde ve Paylaş’ta boş kalan ikonlar geri geldi.','The icons missing from the right-click menu and Share are back.'),
         T('Windows: mcloud’un pencere düğmeleri tam ekranda gizlenir; fare köşeye gelince görünür.','Windows: mcloud’s window buttons hide in full screen, until the pointer reaches their corner.'),
