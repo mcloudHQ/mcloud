@@ -2949,6 +2949,16 @@ try {
     assert.ok((await rect('#SpicyLyricsPage .ViewControls')).bottom <= (await rect('#am-player')).top, 'bottom controls sit above the player');
     // The NowBar stacks the cover and title at the page's bottom edge; the title stays above the player.
     assert.ok((await rect('#SpicyLyricsPage .NowBar .Metadata')).bottom <= (await rect('#am-player')).top, 'the NowBar title sits above the player');
+    // Spicy's content a little past its page must not make Spotify's viewport scroll (scrollbars at the window's edges),
+    // while its background still reaches under the sidebar. Spotify's viewport is positioned, as here.
+    const spill = await page.evaluate(() => {
+      const spicy = document.getElementById('SpicyLyricsPage'), view = spicy.parentElement, css = document.getElementById('mock-spicy-css');
+      css.textContent += '.main-view-container__scroll-node > [data-overlayscrollbars-viewport]{position:relative}.main-view-container__scroll-node-child{display:none}.spicy-dynamic-bg{position:absolute;inset:0;scale:1.05}';
+      const over = () => [view.scrollWidth - view.clientWidth, view.scrollHeight - view.clientHeight], bare = over();
+      spicy.querySelector('.ContentBox').insertAdjacentHTML('afterbegin', '<div class="spicy-dynamic-bg"></div>');
+      return { bare, over: over(), bg: spicy.querySelector('.spicy-dynamic-bg').getBoundingClientRect().left <= 0, clip: getComputedStyle(spicy).overflowClipMargin };
+    });
+    assert.deepEqual(spill, { bare: [0, 0], over: [0, 0], bg: true, clip: '800px' });
     await page.evaluate(() => { document.getElementById('SpicyLyricsPage').remove(); document.getElementById('mock-spicy-css').remove(); Spicetify.Platform.History.push('/'); });
   });
 
