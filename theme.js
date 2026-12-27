@@ -5458,6 +5458,7 @@
         T('Windows: mcloud’un pencere düğmeleri tam ekranda gizlenir; fare köşeye gelince görünür.','Windows: mcloud’s window buttons hide in full screen, until the pointer reaches their corner.'),
         T('Çalma listesini düzenlerken çıkan uyarı (örneğin kapak resmi çok küçükse) pencerenin düzenini bozmaz.','A message while editing a playlist (such as a cover image that is too small) no longer breaks the window’s layout.'),
         T('Spicy Lyrics açıkken pencerenin altında ve sağında fazladan kaydırma çubuğu çıkmaz.','No more extra scrollbars at the bottom and right of the window with Spicy Lyrics open.'),
+        T('Sayfa rengi Tam iken çalma listesi sahibinin ve sanatçının adı, sayfa yüklenirken önce kırmızı görünüp sonra renk değiştirmez.','With Page colour on Full, a playlist owner’s or artist’s name no longer shows in the accent first and then changes colour while the page loads.'),
         T('Ayarlar penceresi sürüklenince Spotify’ın kenarında durur, hiçbir yeri kesilmez.','The settings window stops at Spotify’s edge when you drag it, so no part of it is cut off.')]}],
     ['2.11','2026-12',{
       new:[

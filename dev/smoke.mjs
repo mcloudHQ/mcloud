@@ -2689,7 +2689,11 @@ try {
     // A page whose colour is not known yet (#183): play and shuffle show at once as a grey capsule instead of the
     // accent, then ease to the colour.
     await page.evaluate(() => { window.__apiDelay = 400; window.__mockPlaylistMeta['spotify:playlist:p184'] = { images: [{ url: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#30a050"/></svg>'), label: 'standard' }] }; });
+    await page.evaluate(() => Spicetify.Platform.History.push('/')); // no colour left over from the page before
     await mount('playlist', 'p184');
+    // The owner's name waits in the text colour too, not the accent.
+    assert.equal(await page.evaluate(() => document.body.classList.contains('am-album-tinted')), false);
+    assert.notEqual(await css('.main-entityHeader-creatorWrapper a', 'color'), accent, 'the name does not wait in the accent');
     assert.equal(await page.evaluate(() => document.body.classList.contains('am-album-pending')), true);
     assert.deepEqual([await css('[data-encore-id="buttonPrimary"]', 'visibility'), await css('[data-encore-id="buttonPrimary"] > span', 'backgroundColor'), await css('.e-1-button-tertiary--condensed-all', 'backgroundColor')], ['visible', 'rgba(255, 255, 255, 0.1)', 'rgba(255, 255, 255, 0.1)']);
     await page.waitForFunction(() => !document.body.classList.contains('am-album-pending') && document.body.classList.contains('am-album-tinted'));
