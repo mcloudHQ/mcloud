@@ -5415,7 +5415,7 @@
   const settingsBack=el('div','am-settings-back'),settingsBox=el('div','am-settings-box');settingsBack.id='am-settings';settingsBack.append(settingsBox);
   settingsBox.setAttribute('role','dialog');settingsBox.setAttribute('aria-modal','false');settingsBox.setAttribute('aria-labelledby','am-settings-title');settingsBox.tabIndex=-1;
   // settingsPane: the pane shown; the window reopens on it, as macOS asks.
-  let settingsReturn=null,settingsSyncs=[],settingsDrag=null,settingsShown='',settingsQuery='',settingsBody=null,settingsPane='general';
+  let settingsReturn=null,settingsSyncs=[],settingsDrag=null,settingsAt=null,settingsShown='',settingsQuery='',settingsBody=null,settingsPane='general';
   const whichLabel=T('Apple Music mı, Spotify mı?','Apple Music or Spotify?');
   // Shown: a row whose when() holds; dim() keeps it in place but greyed while what it waits on is off.
   const shownDefs=()=>settingDefs.filter(d=>{if(d.hidden)return false;try{return !d.when||d.when();}catch{return false;}});
@@ -5457,7 +5457,8 @@
         T('Sağ tık menüsünde ve Paylaş’ta boş kalan ikonlar geri geldi.','The icons missing from the right-click menu and Share are back.'),
         T('Windows: mcloud’un pencere düğmeleri tam ekranda gizlenir; fare köşeye gelince görünür.','Windows: mcloud’s window buttons hide in full screen, until the pointer reaches their corner.'),
         T('Çalma listesini düzenlerken çıkan uyarı (örneğin kapak resmi çok küçükse) pencerenin düzenini bozmaz.','A message while editing a playlist (such as a cover image that is too small) no longer breaks the window’s layout.'),
-        T('Spicy Lyrics açıkken pencerenin altında ve sağında fazladan kaydırma çubuğu çıkmaz.','No more extra scrollbars at the bottom and right of the window with Spicy Lyrics open.')]}],
+        T('Spicy Lyrics açıkken pencerenin altında ve sağında fazladan kaydırma çubuğu çıkmaz.','No more extra scrollbars at the bottom and right of the window with Spicy Lyrics open.'),
+        T('Ayarlar penceresi sürüklenince Spotify’ın kenarında durur, hiçbir yeri kesilmez.','The settings window stops at Spotify’s edge when you drag it, so no part of it is cut off.')]}],
     ['2.11','2026-12',{
       new:[
         T('Siyah-Beyaz vurgu rengi: koyu görünümde beyaz, açık görünümde siyah.','Monochrome accent colour: white in the dark appearance, black in the light one.'),
@@ -5541,16 +5542,21 @@
     });
     reset.append(ask);card.append(about,reset);body.append(card);
   }
-  // The top bar moves the window.
+  // The top bar moves the window. It stops 8px inside Spotify's window, which clips whatever goes past its edge, and
+  // settingsAt (where it was dropped) is fitted again when that window is resized.
+  function placeSettings(x,y) {
+    const fit=(at,size,room)=>Math.round(Math.max(8,Math.min(room-size-8,at)));
+    const at={x:fit(x,settingsBox.offsetWidth,innerWidth),y:fit(y,settingsBox.offsetHeight,innerHeight)};
+    settingsBox.style.left=at.x+'px';settingsBox.style.top=at.y+'px';settingsBox.style.translate='none';return at;
+  }
+  addEventListener('resize',()=>{if(settingsAt&&settingsBack.isConnected)placeSettings(settingsAt.x,settingsAt.y);});
   function settingsHandle(bar) {
     bar.addEventListener('pointerdown',event=>{
       if(event.button!==0||event.target.closest('button,input'))return;
       settingsBox.getAnimations().forEach(a=>a.finish());const box=settingsBox.getBoundingClientRect();settingsDrag={x:event.clientX-box.left,y:event.clientY-box.top};bar.setPointerCapture?.(event.pointerId);
     });
     bar.addEventListener('pointermove',event=>{
-      if(!settingsDrag)return;const w=settingsBox.offsetWidth;
-      settingsBox.style.left=Math.round(Math.max(40-w,Math.min(innerWidth-40,event.clientX-settingsDrag.x)))+'px';
-      settingsBox.style.top=Math.round(Math.max(0,Math.min(innerHeight-40,event.clientY-settingsDrag.y)))+'px';settingsBox.style.translate='none';
+      if(settingsDrag)settingsAt=placeSettings(event.clientX-settingsDrag.x,event.clientY-settingsDrag.y);
     });
     bar.addEventListener('pointerup',()=>{settingsDrag=null;});
     return bar;
@@ -5672,7 +5678,7 @@
   function openSettings(group) {
     const def=settingDefs.find(d=>d.key===group);if(def)group=def.group;
     if(group){settingsQuery='';settingsPane=group;}
-    if(!settingsBack.isConnected){settingsReturn=document.activeElement;closePopover();settingsBox.style.cssText='';document.body.append(settingsBack);}
+    if(!settingsBack.isConnected){settingsReturn=document.activeElement;closePopover();settingsAt=null;settingsBox.style.cssText='';document.body.append(settingsBack);}
     renderSettings();
     if(def)settingsBox.querySelector(`.am-settings-row[data-key="${def.key}"]`)?.scrollIntoView({block:'nearest'});
     if(!settingsBox.contains(document.activeElement))settingsBox.focus({preventScroll:true});

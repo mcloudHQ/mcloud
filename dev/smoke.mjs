@@ -2014,6 +2014,19 @@ try {
     await page.mouse.move(box.x + box.width / 2 + 60, box.y + 14);await page.mouse.down();await page.mouse.move(box.x + box.width / 2 + 160, box.y + 64);await page.mouse.up();
     const moved = await page.locator('#am-settings .am-settings-box').boundingBox();
     assert.deepEqual([Math.round(moved.x - box.x), Math.round(moved.y - box.y)], [100, 50]);
+    // Dragged past an edge it stops 8px inside, whole; a smaller window brings it back in, a larger one returns it.
+    const view = page.viewportSize(), gaps = () => page.evaluate(() => { const r = document.querySelector('#am-settings .am-settings-box').getBoundingClientRect(); return [r.left, r.top, innerWidth - r.right, innerHeight - r.bottom].map(Math.round); });
+    const dragTo = async (x, y) => { const b = await page.locator('#am-settings .am-settings-box').boundingBox(); await page.mouse.move(b.x + b.width / 2 + 60, b.y + 14); await page.mouse.down(); await page.mouse.move(x, y, { steps: 4 }); await page.mouse.up(); };
+    await dragTo(view.width - 2, view.height - 2);
+    assert.deepEqual((await gaps()).slice(2), [8, 8]);
+    await shot('settings-window-edge');
+    await page.setViewportSize({ width: view.width - 120, height: view.height - 80 });
+    await page.waitForFunction(() => Math.round(innerWidth - document.querySelector('#am-settings .am-settings-box').getBoundingClientRect().right) === 8);
+    assert.deepEqual((await gaps()).slice(2), [8, 8]);
+    await page.setViewportSize(view);
+    await page.waitForFunction(() => Math.round(innerWidth - document.querySelector('#am-settings .am-settings-box').getBoundingClientRect().right) === 8);
+    await dragTo(2, 2);
+    assert.deepEqual((await gaps()).slice(0, 2), [8, 8]);
     // The close button closes; Escape closes; ⌘⌥, opens and closes it.
     await page.click('#am-settings .am-settings-close');
     assert.equal(await page.locator('#am-settings').count(), 0);
