@@ -2969,6 +2969,15 @@
     const native=document.querySelector('[data-testid="fullscreen-mode-button"]');
     if(native)native.click();else notify(T('Tam ekran bu Spotify sürümünde kullanılamıyor.','Full screen is not available in this version of Spotify.'));
   }
+  // "Add to playlist" swaps its row of filters, arrows and all, when its search field is typed in; the reconcile pass
+  // does not see that, so the panel is watched while it is open. The new arrows are tagged before they are painted.
+  let addingPanel=null;
+  const addingObserver=new MutationObserver(records=>{if(!document.hidden&&records.some(r=>r.addedNodes.length))tagChevrons(addingPanel);});
+  function watchAdding(panel) {
+    if(panel===addingPanel)return;
+    addingObserver.disconnect();addingPanel=panel;
+    if(panel){tagChevrons(panel);addingObserver.observe(panel,{childList:true,subtree:true});}
+  }
   let friendPane=null,asideSeq=0;const asideSeen=new WeakMap();
   function syncNativePanels() {
     // Spotify 1.3 opens Friend Activity and the queue in the right panel as an <aside> labelled like the button
@@ -2992,7 +3001,7 @@
     const feed=friends||panelFor('queue')||devices||adding||(asides.length?null:
       document.querySelector('.fkgR9mQfUbjSxQi0FXd4')
       ||document.querySelector('[data-testid^="buddy-feed-"]')?.parentElement);
-    document.body.classList.toggle('am-panel-open',!!feed);
+    document.body.classList.toggle('am-panel-open',!!feed);watchAdding(feed&&feed===adding?adding:null);
     if(!feed){friendPane?.classList.remove('am-native-panel-open');friendPane=null;return;}
     const mark=(n,name)=>{if(!n.hasAttribute(name))n.setAttribute(name,'');};
     mark(feed,'data-am-sheet');
@@ -5452,14 +5461,16 @@
   const releaseNotes=()=>[
     ['2.12','2026-12',{
       better:[
-        T('Ana sayfadaki kart ve başlık yazıları Apple Music’teki boyutlarda.','Card names and section titles on Home are the size they are in Apple Music.')],
+        T('Ana sayfadaki kart ve başlık yazıları Apple Music’teki boyutlarda.','Card names and section titles on Home are the size they are in Apple Music.'),
+        T('“Çalma listesine ekle” panelindeki arama alanı, filtreler ve ok düğmesi Apple Music görünümünde.','The search field, filters and arrow in the “Add to playlist” panel look like Apple Music.')],
       fixed:[
         T('Sağ tık menüsünde ve Paylaş’ta boş kalan ikonlar geri geldi.','The icons missing from the right-click menu and Share are back.'),
         T('Windows: mcloud’un pencere düğmeleri tam ekranda gizlenir; fare köşeye gelince görünür.','Windows: mcloud’s window buttons hide in full screen, until the pointer reaches their corner.'),
         T('Çalma listesini düzenlerken çıkan uyarı (örneğin kapak resmi çok küçükse) pencerenin düzenini bozmaz.','A message while editing a playlist (such as a cover image that is too small) no longer breaks the window’s layout.'),
         T('Spicy Lyrics açıkken pencerenin altında ve sağında fazladan kaydırma çubuğu çıkmaz.','No more extra scrollbars at the bottom and right of the window with Spicy Lyrics open.'),
         T('Sayfa rengi Tam iken çalma listesi sahibinin ve sanatçının adı, sayfa yüklenirken önce kırmızı görünüp sonra renk değiştirmez.','With Page colour on Full, a playlist owner’s or artist’s name no longer shows in the accent first and then changes colour while the page loads.'),
-        T('Ayarlar penceresi sürüklenince Spotify’ın kenarında durur, hiçbir yeri kesilmez.','The settings window stops at Spotify’s edge when you drag it, so no part of it is cut off.')]}],
+        T('Ayarlar penceresi sürüklenince Spotify’ın kenarında durur, hiçbir yeri kesilmez.','The settings window stops at Spotify’s edge when you drag it, so no part of it is cut off.'),
+        T('Çalma listesi sayfasındaki ekle ve düzenle düğmeleri, çevrelerindeki kapsülün tam ortasında.','The add and edit buttons on a playlist’s page sit in the middle of their capsule.')]}],
     ['2.11','2026-12',{
       new:[
         T('Siyah-Beyaz vurgu rengi: koyu görünümde beyaz, açık görünümde siyah.','Monochrome accent colour: white in the dark appearance, black in the light one.'),
