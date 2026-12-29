@@ -2996,6 +2996,8 @@
     if(!feed){friendPane?.classList.remove('am-native-panel-open');friendPane=null;return;}
     const mark=(n,name)=>{if(!n.hasAttribute(name))n.setAttribute(name,'');};
     mark(feed,'data-am-sheet');
+    // "Add to playlist" has a row of filters with a carousel's arrows, outside the main view tagLegacyDom covers (#276).
+    tagChevrons(feed);
     if(friendPane?.contains(feed)){for(let n=feed;n&&n!==friendPane;n=n.parentElement)mark(n,'data-am-fill');return;}
     friendPane?.classList.remove('am-native-panel-open');
     friendPane=feed.closest('.am-native-sidebar,.am-native-right');
@@ -5452,14 +5454,16 @@
   const releaseNotes=()=>[
     ['2.12','2026-12',{
       better:[
-        T('Ana sayfadaki kart ve başlık yazıları Apple Music’teki boyutlarda.','Card names and section titles on Home are the size they are in Apple Music.')],
+        T('Ana sayfadaki kart ve başlık yazıları Apple Music’teki boyutlarda.','Card names and section titles on Home are the size they are in Apple Music.'),
+        T('“Çalma listesine ekle” panelindeki arama alanı, filtreler ve ok düğmesi Apple Music görünümünde.','The search field, filters and arrow in the “Add to playlist” panel look like Apple Music.')],
       fixed:[
         T('Sağ tık menüsünde ve Paylaş’ta boş kalan ikonlar geri geldi.','The icons missing from the right-click menu and Share are back.'),
         T('Windows: mcloud’un pencere düğmeleri tam ekranda gizlenir; fare köşeye gelince görünür.','Windows: mcloud’s window buttons hide in full screen, until the pointer reaches their corner.'),
         T('Çalma listesini düzenlerken çıkan uyarı (örneğin kapak resmi çok küçükse) pencerenin düzenini bozmaz.','A message while editing a playlist (such as a cover image that is too small) no longer breaks the window’s layout.'),
         T('Spicy Lyrics açıkken pencerenin altında ve sağında fazladan kaydırma çubuğu çıkmaz.','No more extra scrollbars at the bottom and right of the window with Spicy Lyrics open.'),
         T('Sayfa rengi Tam iken çalma listesi sahibinin ve sanatçının adı, sayfa yüklenirken önce kırmızı görünüp sonra renk değiştirmez.','With Page colour on Full, a playlist owner’s or artist’s name no longer shows in the accent first and then changes colour while the page loads.'),
-        T('Ayarlar penceresi sürüklenince Spotify’ın kenarında durur, hiçbir yeri kesilmez.','The settings window stops at Spotify’s edge when you drag it, so no part of it is cut off.')]}],
+        T('Ayarlar penceresi sürüklenince Spotify’ın kenarında durur, hiçbir yeri kesilmez.','The settings window stops at Spotify’s edge when you drag it, so no part of it is cut off.'),
+        T('Çalma listesi sayfasındaki ekle ve düzenle düğmeleri, çevrelerindeki kapsülün tam ortasında.','The add and edit buttons on a playlist’s page sit in the middle of their capsule.')]}],
     ['2.11','2026-12',{
       new:[
         T('Siyah-Beyaz vurgu rengi: koyu görünümde beyaz, açık görünümde siyah.','Monochrome accent colour: white in the dark appearance, black in the light one.'),

@@ -318,7 +318,7 @@ try {
     // A playlist page with an image header and Spotify's editing row: Add (unlabelled, pressed while "Add to
     // playlist" is open in the right panel) and Mix, whose glowing pill is stacked over its real button.
     await page.evaluate(() => {
-      document.querySelector('main').insertAdjacentHTML('beforeend', `<section class="mock-capsule" data-testid="playlist-page"><style>.mock-mix{position:relative}.mock-capsule button{padding:0;border:0;background:none;color:inherit}.mock-mix{display:inline-flex}.mock-mix > .mock-pill{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}.mock-pill .icon-wrapper{position:absolute;inset-inline-start:12px}</style>
+      document.querySelector('main').insertAdjacentHTML('beforeend', `<section class="mock-capsule" data-testid="playlist-page"><style>.mock-mix{position:relative}.mock-capsule button{padding:0;border:0;min-block-size:46px;background:none;color:inherit}.mock-mix{display:inline-flex}.mock-mix > .mock-pill{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}.mock-pill .icon-wrapper{position:absolute;inset-inline-start:12px}</style>
         <div data-testid="entity-header"><div class="main-entityHeader-imageContainer"></div></div>
         <div class="contentSpacing" data-testid="playlist-toolbar"><div data-overlayscrollbars="host"><div data-overlayscrollbars-viewport><div>
           <button class="mock-add" data-restore-focus-key="assisted_curation" aria-pressed="false" data-encore-id="buttonPrimary"><span><span class="icon-wrapper"><svg viewBox="0 0 16 16"></svg></span>Ekle</span></button>
@@ -328,8 +328,18 @@ try {
       const add = document.querySelector('.mock-add'), label = 'Çalma listesine ekle';
       const close = () => { add.setAttribute('aria-pressed', 'false'); swapPanel(npv); };
       window.__mockAddClose = close;
-      add.addEventListener('click', () => { if (add.getAttribute('aria-pressed') === 'true') return close(); add.setAttribute('aria-pressed', 'true'); swapPanel(`<aside aria-label="${label}"><h1>${label}</h1><button aria-label="Kapat" onclick="__mockAddClose()">×</button></aside>`); });
+      add.addEventListener('click', () => { if (add.getAttribute('aria-pressed') === 'true') return close(); add.setAttribute('aria-pressed', 'true'); swapPanel(`<aside aria-label="${label}"><style>.mock-find{position:relative}.mock-find > span{position:absolute;padding:12px;left:0;top:0}.mock-find svg{width:24px;height:24px}.mock-find input{width:100%;height:48px;border:0;border-radius:500px;background:#292929;color:#fff;padding:0 48px}.mock-chips{position:relative;display:flex;gap:8px;margin-top:12px;overflow:hidden}.mock-chips button{border:0;border-radius:99px;background:#fff2;color:#fff;flex:none}.mock-chips button[aria-checked="true"]{background:#fff;color:#000}.mock-chips button > span{display:block;padding:8px 12px}.mock-arrows{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;pointer-events:none}.mock-arrows > div{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#292929}.mock-arrows > div:first-child{visibility:hidden}.mock-arrows svg{width:16px;height:16px}</style>
+        <h1>${label}</h1><button aria-label="Kapat" onclick="__mockAddClose()">×</button>
+        <form role="search"><div class="mock-find"><span><svg data-encore-id="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg></span><input type="text" placeholder="Search"></div></form>
+        <div class="mock-chips"><button data-encore-id="chip" role="checkbox" aria-checked="true"><span>Suggested songs</span></button><button data-encore-id="chip" role="checkbox" aria-checked="false"><span>Suggested episodes</span></button><button data-encore-id="chip" role="checkbox" aria-checked="false"><span>Recently played</span></button>
+          <div class="mock-arrows"><div aria-hidden="true"><svg data-encore-id="icon" viewBox="0 0 16 16"></svg></div><div aria-hidden="true"><svg data-encore-id="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m6 3 5 5-5 5"/></svg></div></div></div></aside>`); });
     });
+    // The capsule is its 34px circles and 3px around them; Spotify's taller buttons left the circles high in it (#275).
+    assert.deepEqual(await page.evaluate(() => {
+      const cap = document.querySelector('.mock-capsule [data-overlayscrollbars-viewport] > div').getBoundingClientRect();
+      return [cap.height, ...['.mock-add > span', '.mock-mix-button > span'].flatMap(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.height, r.top - cap.top, cap.bottom - r.bottom]; })];
+    }), [40, 34, 3, 3, 34, 3, 3]);
+    await shot('playlist-capsule');
     // The pill sits on the real Mix button, so a click on it reaches the button.
     await page.evaluate(() => { const vp = document.querySelector('.main-view-container__scroll-node > [data-overlayscrollbars-viewport]'); vp.scrollTop = vp.scrollHeight; });
     assert.equal(await page.evaluate(() => { const pill = document.querySelector('.mock-pill button').getBoundingClientRect(), hit = document.elementFromPoint(pill.left + pill.width / 2, pill.top + pill.height / 2); return hit.closest('button')?.className; }), 'mock-mix-button');
@@ -339,6 +349,14 @@ try {
     await page.click('.mock-add');
     await page.waitForFunction(() => document.body.classList.contains('am-panel-open'));
     assert.ok(await page.evaluate(() => { const a = document.querySelector('.am-native-right aside[aria-label="Çalma listesine ekle"]'); return a.hasAttribute('data-am-sheet') && a.getBoundingClientRect().width > 0; }), 'Add to playlist shows as the sheet');
+    // Its search field, filters and arrow are the theme's (#276).
+    await page.waitForFunction(() => document.querySelectorAll('[data-am-sheet] .mock-arrows > .am-chevron').length === 2);
+    assert.deepEqual(await page.evaluate(() => {
+      const q = s => document.querySelector('[data-am-sheet] ' + s), cs = s => getComputedStyle(q(s)), mid = s => { const r = q(s).getBoundingClientRect(); return r.top + r.height / 2; };
+      const probe = document.createElement('i'); probe.style.background = 'var(--am-accent)'; document.body.append(probe); const accent = getComputedStyle(probe).backgroundColor; probe.remove();
+      return [cs('input').height, cs('input').borderRadius, mid('.mock-find svg') - mid('input'), cs('[role="checkbox"]').height, cs('[aria-checked="true"]').backgroundColor === accent, cs('[aria-checked="false"]').backgroundColor === accent, cs('[aria-checked="true"] > span').backgroundColor, cs('.am-chevron').width, cs('.am-chevron').backgroundColor === 'rgba(0, 0, 0, 0)'];
+    }), ['32px', '8px', 0, '28px', true, false, 'rgba(0, 0, 0, 0)', '28px', false]);
+    await page.waitForTimeout(700); await shot('add-to-playlist');
     await page.click('.am-native-right aside[aria-label="Çalma listesine ekle"] button[aria-label="Kapat"]');
     await page.waitForFunction(() => !document.body.classList.contains('am-panel-open'));
     await page.evaluate(() => { document.querySelector('.mock-capsule').remove(); delete window.__mockAddClose; document.querySelector('.main-view-container__scroll-node > [data-overlayscrollbars-viewport]').scrollTop = 0; });
