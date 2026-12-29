@@ -2969,6 +2969,15 @@
     const native=document.querySelector('[data-testid="fullscreen-mode-button"]');
     if(native)native.click();else notify(T('Tam ekran bu Spotify sürümünde kullanılamıyor.','Full screen is not available in this version of Spotify.'));
   }
+  // "Add to playlist" swaps its row of filters, arrows and all, when its search field is typed in; the reconcile pass
+  // does not see that, so the panel is watched while it is open. The new arrows are tagged before they are painted.
+  let addingPanel=null;
+  const addingObserver=new MutationObserver(records=>{if(!document.hidden&&records.some(r=>r.addedNodes.length))tagChevrons(addingPanel);});
+  function watchAdding(panel) {
+    if(panel===addingPanel)return;
+    addingObserver.disconnect();addingPanel=panel;
+    if(panel){tagChevrons(panel);addingObserver.observe(panel,{childList:true,subtree:true});}
+  }
   let friendPane=null,asideSeq=0;const asideSeen=new WeakMap();
   function syncNativePanels() {
     // Spotify 1.3 opens Friend Activity and the queue in the right panel as an <aside> labelled like the button
@@ -2992,12 +3001,10 @@
     const feed=friends||panelFor('queue')||devices||adding||(asides.length?null:
       document.querySelector('.fkgR9mQfUbjSxQi0FXd4')
       ||document.querySelector('[data-testid^="buddy-feed-"]')?.parentElement);
-    document.body.classList.toggle('am-panel-open',!!feed);
+    document.body.classList.toggle('am-panel-open',!!feed);watchAdding(feed&&feed===adding?adding:null);
     if(!feed){friendPane?.classList.remove('am-native-panel-open');friendPane=null;return;}
     const mark=(n,name)=>{if(!n.hasAttribute(name))n.setAttribute(name,'');};
     mark(feed,'data-am-sheet');
-    // "Add to playlist" has a row of filters with a carousel's arrows, outside the main view tagLegacyDom covers (#276).
-    tagChevrons(feed);
     if(friendPane?.contains(feed)){for(let n=feed;n&&n!==friendPane;n=n.parentElement)mark(n,'data-am-fill');return;}
     friendPane?.classList.remove('am-native-panel-open');
     friendPane=feed.closest('.am-native-sidebar,.am-native-right');

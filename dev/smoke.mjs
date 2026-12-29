@@ -357,6 +357,12 @@ try {
       return [cs('input').height, cs('input').borderRadius, mid('.mock-find svg') - mid('input'), q('.mock-find svg').getBoundingClientRect().left - q('input').getBoundingClientRect().left, cs('input').paddingLeft, mid('.am-chevron:last-child') - mid('[role="checkbox"]'), cs('[role="checkbox"]').height, cs('[aria-checked="true"]').backgroundColor === accent, cs('[aria-checked="false"]').backgroundColor === accent, cs('[aria-checked="true"] > span').backgroundColor, cs('.am-chevron').width, cs('.am-chevron').backgroundColor === 'rgba(0, 0, 0, 0)'];
     }), ['32px', '8px', 0, 8, '32px', 0, '28px', true, false, 'rgba(0, 0, 0, 0)', '28px', false]);
     await page.waitForTimeout(700); await shot('add-to-playlist');
+    // Typing in the field makes Spotify swap the row of filters; the new arrows are the theme's before the next paint.
+    assert.deepEqual(await page.evaluate(async () => {
+      const row = document.querySelector('[data-am-sheet] .mock-chips'), fresh = row.cloneNode(true); fresh.querySelectorAll('.am-chevron').forEach(a => a.classList.remove('am-chevron'));
+      row.replaceWith(fresh); await Promise.resolve();
+      return [...fresh.querySelectorAll('.mock-arrows > div')].map(a => a.classList.contains('am-chevron'));
+    }), [true, true]);
     await page.click('.am-native-right aside[aria-label="Çalma listesine ekle"] button[aria-label="Kapat"]');
     await page.waitForFunction(() => !document.body.classList.contains('am-panel-open'));
     await page.evaluate(() => { document.querySelector('.mock-capsule').remove(); delete window.__mockAddClose; document.querySelector('.main-view-container__scroll-node > [data-overlayscrollbars-viewport]').scrollTop = 0; });
