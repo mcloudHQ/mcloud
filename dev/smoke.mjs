@@ -818,6 +818,24 @@ try {
     assert.equal(await page.evaluate(() => document.querySelector('#am-toolbar-glass .am-tglass').style.getPropertyValue('--am-tg-scale')), '1.0000');
   });
 
+  await check('toolbar glass: the Spicetify update button stands apart from back/forward and Marketplace', async () => {
+    // As Spicetify mounts them: its button inside Spotify's back/forward box, Marketplace's link in a box after it.
+    const home = await page.evaluateHandle(() => {
+      const lead = document.querySelector('#global-nav-bar .am-toolbar-leading'), [back, forward] = lead.querySelectorAll('button'), wrap = document.createElement('div');
+      wrap.className = 'main-globalNav-historyButtonsWrapper'; wrap.style.cssText = 'display:flex;align-items:center';
+      wrap.innerHTML = '<div class="main-globalNav-historyButtons" style="display:flex;gap:4px;padding-inline:4px 4px"><div class="spicetify-topbar-button"><button aria-label="Update Spicetify"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-3 2-6 2 1 2 2 3 3 1-2 1-4 0-7z"/></svg></button></div></div><div class="custom-navlinks-scrollable_container" style="display:flex"><button aria-label="Marketplace"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 2h2l2 8h8l2-6H4M6 12h2v2H6zm5 0h2v2h-2z"/></svg></button></div>';
+      wrap.firstChild.prepend(back, forward); lead.append(wrap); document.dispatchEvent(new Event('am-settings')); return wrap;
+    });
+    await page.waitForTimeout(200);
+    const { buttons, shapes } = await page.evaluate(() => { const r = e => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.width)]; };
+      return { buttons: [...document.querySelectorAll('.am-toolbar-leading button')].map(r), shapes: [...document.querySelectorAll('#am-toolbar-glass .am-tglass')].slice(0, 3).map(r) }; });
+    if (shots) await page.screenshot({ path: `${shots}/toolbar-update.png`, clip: { x: buttons[0][0] - 20, y: 0, width: 260, height: 70 } });
+    const x = buttons[0][0];
+    await home.evaluate(wrap => { wrap.parentElement.append(...[...wrap.querySelectorAll('button')].slice(0, 2)); wrap.remove(); document.querySelector('.am-toolbar-leading').classList.add('am-tg-pair'); document.dispatchEvent(new Event('am-settings')); });
+    assert.deepEqual(shapes, [[x, 72], [x + 82, 36], [x + 128, 36]]);
+    assert.deepEqual(buttons, [[x, 36], [x + 36, 36], [x + 82, 36], [x + 128, 36]]);
+  });
+
   await check('liquid glass map follows the player size', async () => {
     // The player's glass is toolbarLens (state 'player'): five backdrop-filter layers in a face 12pt larger than the
     // player's border box (the page past its edge; 724x78 from its 698x52 padding box), each map drawn as its two ends

@@ -2889,12 +2889,15 @@
     const lead=toolbar.querySelector('.am-toolbar-leading'),center=toolbar.querySelector('.am-toolbar-center'),search=center?.querySelector('form[role="search"],[role="search"]');
     const history=[...(lead?.querySelector('.main-globalNav-historyButtonsWrapper')||lead||toolbar).querySelectorAll('button')].slice(0,2);
     const extensions=[...(lead?.querySelectorAll('button')||[])].filter(b=>!history.includes(b)&&b.offsetWidth);
+    // Spicetify's top-bar buttons ("Update Spicetify", in Spotify's back/forward box) are a shape of their own, apart
+    // from the Marketplace icons: in one capsule the two sat unevenly and it touched back + forward's.
+    const topbar=extensions.filter(b=>b.closest('.spicetify-topbar-button')),links=extensions.filter(b=>!topbar.includes(b));
     // Spotify spaces back and forward 8px apart; one capsule wants them touching (user.css .am-tg-pair).
     if(history.length===2&&history[0].parentElement===history[1].parentElement)history[0].parentElement.classList.add('am-tg-pair');
     const home=[...(center?.querySelectorAll('button')||[])].filter(b=>!search?.contains(b)&&b.offsetWidth);
     // The search field's glass is its input's rect: the form around it is taller.
     const field=search?.querySelector('input')||search;
-    const sets=live?[[history,true],[extensions,true],...home.map(b=>[[b],true]),[field?[field]:[],false]].filter(([c])=>c.length):[];
+    const sets=live?[[history,true],[topbar,true],[links,true],...home.map(b=>[[b],true]),[field?[field]:[],false]].filter(([c])=>c.length):[];
     const key=(lens?'':'solid:')+sets.map(([c])=>c.map(n=>n.getAttribute('aria-label')||n.tagName).join('+')).join('|');
     if(key===toolbarGlassKey&&toolbarGlasses.every(g=>g.controls.every(c=>c.isConnected)))return toolbarGlasses.forEach(g=>g.place());
     toolbarGlassKey=key;toolbarGlasses.forEach(g=>g.destroy());toolbarGlasses=[];toolbarPane?.destroy();toolbarPane=null;toolbarGlassResize?.disconnect();
@@ -5470,7 +5473,8 @@
         T('Spicy Lyrics açıkken pencerenin altında ve sağında fazladan kaydırma çubuğu çıkmaz.','No more extra scrollbars at the bottom and right of the window with Spicy Lyrics open.'),
         T('Sayfa rengi Tam iken çalma listesi sahibinin ve sanatçının adı, sayfa yüklenirken önce kırmızı görünüp sonra renk değiştirmez.','With Page colour on Full, a playlist owner’s or artist’s name no longer shows in the accent first and then changes colour while the page loads.'),
         T('Ayarlar penceresi sürüklenince Spotify’ın kenarında durur, hiçbir yeri kesilmez.','The settings window stops at Spotify’s edge when you drag it, so no part of it is cut off.'),
-        T('Çalma listesi sayfasındaki ekle ve düzenle düğmeleri, çevrelerindeki kapsülün tam ortasında.','The add and edit buttons on a playlist’s page sit in the middle of their capsule.')]}],
+        T('Çalma listesi sayfasındaki ekle ve düzenle düğmeleri, çevrelerindeki kapsülün tam ortasında.','The add and edit buttons on a playlist’s page sit in the middle of their capsule.'),
+        T('Spicetify’ın güncelleme düğmesi üst çubukta ileri düğmesine yapışmaz, kendi yuvarlağında durur.','Spicetify’s update button no longer touches the forward button in the toolbar; it has a circle of its own.')]}],
     ['2.11','2026-12',{
       new:[
         T('Siyah-Beyaz vurgu rengi: koyu görünümde beyaz, açık görünümde siyah.','Monochrome accent colour: white in the dark appearance, black in the light one.'),
